@@ -762,3 +762,48 @@ html, body {
   object-fit: cover;
   border-radius: 10px;
 }
+
+/* Rarity shimmering / breathing glow borders */
+@keyframes rarityPulse {
+  0%, 100% {
+    border-color: color-mix(in srgb, var(--rc, #e8c872) 38%, transparent);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--rc, #e8c872) 95%, white 18%);
+    box-shadow: 0 0 12px -2px color-mix(in srgb, var(--rc, #e8c872) 55%, transparent);
+  }
+}
+
+@keyframes rainbowGlow {
+  0% {
+    background-position: 0% 50%;
+    box-shadow: 0 0 6px -2px rgba(255, 77, 109, 0.35);
+  }
+  33% {
+    background-position: 50% 50%;
+    box-shadow: 0 0 14px -1px rgba(56, 189, 248, 0.65);
+  }
+  66% {
+    background-position: 100% 50%;
+    box-shadow: 0 0 14px -1px rgba(192, 132, 252, 0.65);
+  }
+  100% {
+    background-position: 0% 50%;
+    box-shadow: 0 0 6px -2px rgba(255, 77, 109, 0.35);
+  }
+}
+
+.deck-item.rarity-glow {
+  border: 1.5px solid var(--rc, rgba(255, 255, 255, 0.14));
+  animation: rarityPulse 2.8s ease-in-out infinite;
+}
+
+.deck-item.rarity-ultra {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(120deg, #ff4d6d, #ffb703, #4ade80, #38bdf8, #c084fc, #ff4d6d) border-box;
+  background-size: 100% 100%, 260% 260%;
+  animation: rainbowGlow 2.8s ease-in-out infinite;
+}

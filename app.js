@@ -147,41 +147,34 @@ function getSortedDeckCards(searchText, sortMode) {
   return base.sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }
 
-function rarityBorderCss(rarity) {
+function rarityHexCss(rarity, catId = state.category) {
   switch (rarity) {
-    case "common":
-    case "starter": return "rgba(144,164,174,0.45)";
-    case "rare": return "rgba(102,187,106,0.5)";
-    case "super_rare": return "rgba(66,165,245,0.55)";
-    case "epic": return "rgba(171,71,188,0.55)";
-    case "mythic": return "rgba(239,83,80,0.55)";
-    case "legendary": return "rgba(255,213,79,0.6)";
-    case "ultra_legendary": return "rgba(38,198,218,0.6)";
-    case "champion": return "rgba(255,213,79,0.6)";
-    default: return "rgba(255,255,255,0.1)";
+    case "common": return "#8fa8b8";
+    case "starter": return "#90caf9";
+    case "rare": return catId === "brawl_stars" ? "#5ce65c" : "#ff9800";
+    case "super_rare": return "#42a5f5";
+    case "epic": return "#ba68c8";
+    case "mythic": return "#ff5252";
+    case "legendary": return catId === "brawl_stars" ? "#ffd54f" : "#26c6da";
+    case "ultra_legendary": return "#ff80ab";
+    case "champion": return "#ffd54f";
+    default: return "#e8c872";
   }
 }
 
-function cardTypeBorderCss(cardType) {
-  switch (cardType) {
-    case "troop": return "rgba(232,200,114,0.5)";
-    case "building": return "rgba(255,152,0,0.5)";
-    case "spell": return "rgba(171,71,188,0.55)";
-    case "artillery": return "rgba(255,112,67,0.55)";
-    case "marksman": return "rgba(66,165,245,0.55)";
-    case "damage": return "rgba(239,83,80,0.55)";
-    case "controller": return "rgba(171,71,188,0.55)";
-    case "support": return "rgba(102,187,106,0.55)";
-    case "assassin": return "rgba(255,202,40,0.55)";
-    case "tank": return "rgba(38,198,218,0.55)";
-    default: return "rgba(255,255,255,0.1)";
+function cardGlowClassAndStyle(card, idx = 0) {
+  const delay = ((idx % 6) * 0.35).toFixed(2);
+  if (card.rarity === "ultra_legendary") {
+    return {
+      cls: "deck-item rarity-ultra",
+      style: `animation-delay:${delay}s;`,
+    };
   }
-}
-
-function cardItemBorderCss(card, sortMode) {
-  if (sortMode === "rarity") return rarityBorderCss(card.rarity);
-  if (sortMode === "type") return cardTypeBorderCss(card.cardType);
-  return "";
+  const hex = rarityHexCss(card.rarity);
+  return {
+    cls: "deck-item rarity-glow",
+    style: `--rc:${hex};animation-delay:${delay}s;`,
+  };
 }
 
 function formatTimerLabel(totalSec) {
@@ -209,15 +202,19 @@ function flipReorderDeckGrid(gridEl, sortedCards, sortMode, scrollContainer = nu
     if (!targetIds.has(id)) node.remove();
   });
 
-  sortedCards.forEach((c) => {
+  sortedCards.forEach((c, idx) => {
     let node = existingNodes.get(c.id);
+    const glow = cardGlowClassAndStyle(c, idx);
     if (!node) {
       node = document.createElement("div");
-      node.className = "deck-item";
+      node.className = glow.cls;
       node.dataset.cardId = c.id;
+      node.setAttribute("style", glow.style);
       node.innerHTML = `<img class="${currentCat().isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" /><span>${esc(c.name)}</span>`;
+    } else {
+      node.className = glow.cls;
+      node.style.setProperty("--rc", rarityHexCss(c.rarity));
     }
-    node.style.borderColor = cardItemBorderCss(c, sortMode);
     gridEl.appendChild(node);
   });
 
@@ -900,10 +897,10 @@ function renderDeckOverlay() {
           ${renderSortButtonsHtml(cat.sortModes, state.deckSort, "ovsort")}
           <div class="deck-grid" id="deck-overlay-grid">
             ${list
-              .map((c) => {
-                const bc = cardItemBorderCss(c, state.deckSort);
+              .map((c, idx) => {
+                const g = cardGlowClassAndStyle(c, idx);
                 return `
-              <div class="deck-item" data-card-id="${esc(c.id)}" style="${bc ? `border-color:${bc};` : ""}">
+              <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
                 <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
                 <span>${esc(c.name)}</span>
               </div>
@@ -972,14 +969,15 @@ function openSpyGuessModal() {
         <div style="overflow-y:auto;flex:1;margin-top:8px;" id="guess-scroll">
           <div class="deck-grid" id="guess-grid" style="margin-top:0;gap:8px;">
             ${initialList
-              .map(
-                (c) => `
-              <div class="deck-item" data-card-id="${esc(c.id)}">
+              .map((c, idx) => {
+                const g = cardGlowClassAndStyle(c, idx);
+                return `
+              <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
                 <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
                 <span>${esc(c.name)}</span>
               </div>
-            `
-              )
+            `;
+              })
               .join("")}
           </div>
         </div>
@@ -1517,6 +1515,7 @@ function renderPassNames() {
     state.remainingSec = state.timerSeconds;
     state.timerPaused = false;
     state.route = "pass_reveal";
+    vibrateRoundStart();
     render();
   };
 }
@@ -2176,10 +2175,10 @@ function renderDeck() {
       ${renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")}
       <div class="deck-grid" id="deck-grid">
         ${list
-          .map((c) => {
-            const bc = cardItemBorderCss(c, state.deckSort);
+          .map((c, idx) => {
+            const g = cardGlowClassAndStyle(c, idx);
             return `
-          <div class="deck-item" data-card-id="${esc(c.id)}" style="${bc ? `border-color:${bc};` : ""}">
+          <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
             <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
             <span>${esc(c.name)}</span>
           </div>
@@ -2227,36 +2226,75 @@ function renderDeck() {
 }
 
 function renderRules() {
+  const cat = currentCat();
+  const isBrawl = cat.id === "brawl_stars";
+  const blocks = isBrawl
+    ? [
+        [
+          "Шаг 01",
+          "Раздача бойцов",
+          "Все мирные игроки получают одного и того же бойца Brawl Stars. Шпион бойца не знает и должен скрывать это.",
+        ],
+        [
+          "Шаг 02",
+          "Вопросы и намёки",
+          "Игроки по очереди задают вопросы о персонаже: класс (Метатель, Стрелок, Урон, Контроль, Помощник, Убийца или Танк), редкость, дальность атаки, Супер (ульта), гаджеты, звёздные силы или лучшие режимы. Называть имя бойца напрямую нельзя!",
+        ],
+        [
+          "Шаг 03",
+          "Победа мирных",
+          "Вычислите шпиона по неточным или слишком общим ответам и проголосуйте против него.",
+        ],
+        [
+          "Шаг 04",
+          "Победа шпиона",
+          "Останьтесь незамеченным на голосовании ИЛИ рискните в любой момент и точно угадайте загаданного бойца Brawl Stars из списка персонажей.",
+        ],
+      ]
+    : [
+        [
+          "Шаг 01",
+          "Раздача карт",
+          "Все мирные игроки получают фото одной и той же карты Clash Royale. Шпион карту не знает и должен маскироваться.",
+        ],
+        [
+          "Шаг 02",
+          "Вопросы и подсказки",
+          "Задавайте вопросы о карте: стоимость эликсира, редкость, тип (воин, здание или заклинание), воздух/земля, эволюция или герой, контр-карты. Называть карту напрямую нельзя!",
+        ],
+        [
+          "Шаг 03",
+          "Победа мирных",
+          "Вычислите шпиона по расплывчатым ответам и проголосуйте против него.",
+        ],
+        [
+          "Шаг 04",
+          "Победа шпиона",
+          "Не выдайте себя на голосовании ИЛИ в любой момент рискните и назовите точную загаданную карту Clash Royale.",
+        ],
+      ];
+
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
         <button class="back-btn" id="rules-back">←</button>
         <div>
-          <div class="topbar-sub">Шпион: Clash Royale</div>
+          <div class="topbar-sub">Шпион: ${esc(cat.title)}</div>
           <div class="topbar-title">Правила игры</div>
         </div>
       </div>
 
-      <div class="glass-card gold">
-        <div class="eyebrow">Шаг 01</div>
-        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Раздача карт</div>
-        <div style="color:var(--text-sec);line-height:1.45;">Все мирные игроки получают фото одного и того же персонажа Clash Royale. Шпион карту не знает.</div>
-      </div>
-      <div class="glass-card gold">
-        <div class="eyebrow">Шаг 02</div>
-        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Вопросы и подсказки</div>
-        <div style="color:var(--text-sec);line-height:1.45;">Задавайте вопросы о персонаже (эликсир, редкость, воздух/земля, контр-карты). Называть карту напрямую нельзя!</div>
-      </div>
-      <div class="glass-card gold">
-        <div class="eyebrow">Шаг 03</div>
-        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Победа мирных</div>
-        <div style="color:var(--text-sec);line-height:1.45;">Вычислите шпиона и проголосуйте против него.</div>
-      </div>
-      <div class="glass-card gold">
-        <div class="eyebrow">Шаг 04</div>
-        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Победа шпиона</div>
-        <div style="color:var(--text-sec);line-height:1.45;">Не выдайте себя на голосовании или в любой момент рискните и назовите точную карту Clash Royale.</div>
-      </div>
+      ${blocks
+        .map(
+          ([step, title, body]) => `
+        <div class="glass-card gold">
+          <div class="eyebrow">${step}</div>
+          <div style="font-size:18px;font-weight:700;margin-bottom:6px;">${title}</div>
+          <div style="color:var(--text-sec);line-height:1.45;">${body}</div>
+        </div>
+      `
+        )
+        .join("")}
     </div>
   `;
   document.getElementById("rules-back").onclick = () => {
