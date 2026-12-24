@@ -1658,7 +1658,7 @@ function renderPassReveal() {
                 <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
                 <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
                 <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
-                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}Вы не знаете карту. Маскируйтесь!
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().hasElixir ? "Вы не знаете карту Clash Royale. Маскируйтесь!" : "Вы не знаете персонажа Brawl Stars. Маскируйтесь!"}
                 </div>
               `
                 : `
@@ -2080,7 +2080,7 @@ function renderOnlineRoom() {
                 <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
                 <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
                 <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
-                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}Слушайте подсказки и угадайте карту!
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().hasElixir ? "Слушайте подсказки и угадайте карту Clash Royale!" : "Слушайте подсказки и угадайте персонажа Brawl Stars!"}
                 </div>
               `
                 : `
