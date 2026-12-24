@@ -800,13 +800,61 @@ function renderSortButtonsHtml(sortModes, activeMode, dataAttr) {
   `;
 }
 
+function abilityKindHex(kind) {
+  switch (kind) {
+    case "attack": return "#ff7043";
+    case "super": return "#ffd54f";
+    case "star_power": return "#ffca28";
+    case "gadget": return "#66bb6a";
+    case "hypercharge": return "#c06bff";
+    case "gear": return "#42a5f5";
+    default: return "#e8c872";
+  }
+}
+
+let currentVoiceAudio = null;
+let lastVoiceUrl = null;
+function playRandomBrawlerVoice(card) {
+  const urls = Array.isArray(card?.voiceUrls) ? card.voiceUrls : [];
+  if (!urls.length) return;
+  const pool = urls.length > 1 && lastVoiceUrl ? urls.filter((u) => u !== lastVoiceUrl) : urls;
+  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  lastVoiceUrl = chosen;
+  try {
+    if (currentVoiceAudio) {
+      currentVoiceAudio.pause();
+      currentVoiceAudio = null;
+    }
+    const audio = new Audio(chosen);
+    currentVoiceAudio = audio;
+    audio.play().catch(() => {});
+  } catch {}
+}
+
+function stopBrawlerVoice() {
+  if (currentVoiceAudio) {
+    try { currentVoiceAudio.pause(); } catch {}
+    currentVoiceAudio = null;
+  }
+}
+
 function showCardPreviewModal(card, appendToOverlay = false) {
   const cat = currentCat();
   const variants = Array.isArray(card.variants) ? card.variants : [];
-  let activeIdx = -1; // -1 = Обычная
+  const abilities = Array.isArray(card.abilities) ? card.abilities : [];
+  const hasVoices = Array.isArray(card.voiceUrls) && card.voiceUrls.length > 0;
+  let activeIdx = -1; // Clash Royale: -1 = Обычная, 0..n = Эво/Герой
+  let brawlerTab = 0; // Brawl Stars: 0 = Боец, 1 = Способности
+
+  if (hasVoices) playRandomBrawlerVoice(card);
 
   const modal = document.createElement("div");
   modal.className = "modal-backdrop";
+
+  const closeModal = () => {
+    stopBrawlerVoice();
+    modal.remove();
+  };
 
   const drawContent = () => {
     const v = activeIdx >= 0 ? variants[activeIdx] : null;
@@ -821,31 +869,70 @@ function showCardPreviewModal(card, appendToOverlay = false) {
       ? `${card.typeLabel || "Воин"} • ${card.rarityLabel || ""} • ${card.elixirLabel || "?"} эл.`
       : `${card.typeLabel || ""} • ${card.rarityLabel || ""}`;
 
+    let topTabsHtml = "";
+    if (variants.length > 0) {
+      topTabsHtml = `
+        <div class="variant-tabs">
+          <button class="variant-tab ${activeIdx === -1 ? "active-base" : ""}" data-vidx="-1">Обычная</button>
+          ${variants
+            .map(
+              (item, idx) =>
+                `<button class="variant-tab ${activeIdx === idx ? (item.kind === "evo" ? "active-evo" : "active-hero") : ""}" data-vidx="${idx}">${esc(item.label)}</button>`
+            )
+            .join("")}
+        </div>
+      `;
+    } else if (abilities.length > 0) {
+      topTabsHtml = `
+        <div class="variant-tabs">
+          <button class="variant-tab ${brawlerTab === 0 ? "active-base" : ""}" style="${brawlerTab === 0 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="0">Боец</button>
+          <button class="variant-tab ${brawlerTab === 1 ? "active-base" : ""}" style="${brawlerTab === 1 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="1">Способности</button>
+        </div>
+      `;
+    }
+
+    const bodyHtml =
+      abilities.length > 0 && brawlerTab === 1
+        ? `
+          <div style="font-size:20px;font-weight:800;color:${rarityHex};">${esc(card.name)}</div>
+          <div class="abilities-list">
+            ${abilities
+              .map((ab) => {
+                const col = abilityKindHex(ab.kind);
+                return `
+                  <div class="ability-row" style="border-color:${col}44;">
+                    ${ab.icon ? `<img src="assets/brawl_abilities/${encodeURIComponent(ab.icon)}" alt="${esc(ab.name)}" loading="lazy" />` : ""}
+                    <div>
+                      <div class="ability-kind" style="color:${col};">${esc(ab.kindLabel)}</div>
+                      <div class="ability-name">${esc(ab.name)}</div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+          <div class="preview-close-trigger" style="font-size:13px;font-weight:700;color:var(--text-sec);margin-top:12px;cursor:pointer;">
+            Закрыть
+          </div>
+        `
+        : `
+          <img src="${imgSrc}" alt="${esc(title)}" class="${hasVoices ? "preview-voice-trigger" : "preview-close-trigger"} ${cat.isSquare ? "square-art" : ""}" style="cursor:pointer;" />
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;">
+            <span style="font-size:24px;font-weight:800;color:${accent};">${esc(title)}</span>
+            ${hasVoices ? `<span class="preview-voice-trigger" style="font-size:20px;cursor:pointer;" title="Реплика">🔊</span>` : ""}
+          </div>
+          <div style="margin-top:8px;">
+            <span class="pill">${esc(metaText)}</span>
+          </div>
+          <div class="preview-close-trigger" style="font-size:12px;color:var(--text-muted);margin-top:8px;cursor:pointer;">
+            ${hasVoices ? "Нажмите на бойца для фразы • Закрыть" : "Нажмите, чтобы закрыть"}
+          </div>
+        `;
+
     modal.innerHTML = `
       <div class="${modalCls}" style="${modalStyle}">
-        ${
-          variants.length > 0
-            ? `
-            <div class="variant-tabs">
-              <button class="variant-tab ${activeIdx === -1 ? "active-base" : ""}" data-vidx="-1">Обычная</button>
-              ${variants
-                .map(
-                  (item, idx) =>
-                    `<button class="variant-tab ${activeIdx === idx ? (item.kind === "evo" ? "active-evo" : "active-hero") : ""}" data-vidx="${idx}">${esc(item.label)}</button>`
-                )
-                .join("")}
-            </div>
-          `
-            : ""
-        }
-        <img src="${imgSrc}" alt="${esc(title)}" class="preview-close-trigger ${cat.isSquare ? "square-art" : ""}" />
-        <div style="font-size:24px;font-weight:800;color:${accent};margin-top:14px;">${esc(title)}</div>
-        <div style="margin-top:8px;">
-          <span class="pill">${esc(metaText)}</span>
-        </div>
-        <div class="preview-close-trigger" style="font-size:12px;color:var(--text-muted);margin-top:8px;cursor:pointer;">
-          Нажмите, чтобы закрыть
-        </div>
+        ${topTabsHtml}
+        ${bodyHtml}
       </div>
     `;
 
@@ -856,13 +943,26 @@ function showCardPreviewModal(card, appendToOverlay = false) {
         drawContent();
       };
     });
+    modal.querySelectorAll("[data-btab]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        brawlerTab = Number(btn.dataset.btab);
+        drawContent();
+      };
+    });
+    modal.querySelectorAll(".preview-voice-trigger").forEach((el) => {
+      el.onclick = (e) => {
+        e.stopPropagation();
+        playRandomBrawlerVoice(card);
+      };
+    });
     modal.querySelectorAll(".preview-close-trigger").forEach((el) => {
-      el.onclick = () => modal.remove();
+      el.onclick = () => closeModal();
     });
   };
 
   modal.onclick = (e) => {
-    if (e.target === modal) modal.remove();
+    if (e.target === modal) closeModal();
   };
 
   if (!appendToOverlay) overlayRoot.innerHTML = "";
