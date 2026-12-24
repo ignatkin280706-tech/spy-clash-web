@@ -39,7 +39,12 @@ function getSortedDeckCards(searchText, sortMode) {
   const q = (searchText || "").trim().toLowerCase();
   const base = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : [...state.cards];
   if (sortMode === "elixir") {
-    return base.sort((a, b) => (a.elixir ?? 99) - (b.elixir ?? 99) || a.name.localeCompare(b.name, "ru"));
+    return base.sort(
+      (a, b) =>
+        (a.elixir ?? 99) - (b.elixir ?? 99) ||
+        (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+        a.name.localeCompare(b.name, "ru")
+    );
   }
   if (sortMode === "rarity") {
     return base.sort(
