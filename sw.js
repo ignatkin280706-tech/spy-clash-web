@@ -1,4 +1,4 @@
-const CACHE_NAME = "spy-clash-v17";
+const CACHE_NAME = "spy-clash-v18";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -27,6 +27,7 @@ self.addEventListener("fetch", (event) => {
     url.pathname.includes("/assets/cards/") ||
     url.pathname.includes("/assets/brawlers/") ||
     url.pathname.includes("/assets/brawl_abilities/") ||
+    url.pathname.includes("/assets/hs_heropowers/") ||
     url.pathname.includes("/assets/variants/") ||
     url.pathname.endsWith("/spy.jpg")
   ) {

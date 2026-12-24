@@ -1043,3 +1043,106 @@ html, body {
   color: var(--gold);
   font-weight: 700;
 }
+
+/* Hearthstone 3-list tabs, BG filter bar, Power range & Pool selector */
+.hs-pool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hs-pool-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.hs-pool-state {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  min-width: 28px;
+  text-align: right;
+  color: var(--text-muted);
+}
+.hs-pool-state.on { color: var(--gold); }
+
+.filter-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.filter-pill-btn {
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--subtle-border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.filter-pill-btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+}
+
+.power-group {
+  background: var(--bg);
+  border: 1px solid var(--subtle-border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.power-group-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+.power-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+}
+.power-row label {
+  font-size: 13px;
+  color: var(--text-sec);
+  font-weight: 600;
+  min-width: 72px;
+}
+.power-row input {
+  flex: 1;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--subtle-border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 12px;
+  outline: none;
+}
+.power-row input:focus { border-color: var(--gold); }
+.power-row input::placeholder { color: rgba(154, 154, 170, 0.48); font-weight: 500; }
+
+.hs-heropower-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(5, 5, 7, 0.85);
+  border: 1px solid rgba(232, 200, 114, 0.35);
+}
+.hs-heropower-wrap img {
+  width: 190px !important;
+  max-width: 75% !important;
+  height: auto !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  border-radius: 12px !important;
+}

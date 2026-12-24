@@ -76,14 +76,52 @@ function vibrateRoundEnd() {
   vibratePattern([95, 55, 140]);
 }
 
+function loadHsPools() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("spy_hs_pools") || "null");
+    if (raw && typeof raw === "object") {
+      return {
+        standard: Boolean(raw.standard),
+        bg: Boolean(raw.bg),
+        heroes: Boolean(raw.heroes),
+      };
+    }
+  } catch {}
+  return { standard: false, bg: false, heroes: false };
+}
+
+function saveHsPools() {
+  localStorage.setItem("spy_hs_pools", JSON.stringify(state.hsPools));
+}
+
+function hasAnyHsPool() {
+  return Boolean(state.hsPools.standard || state.hsPools.bg || state.hsPools.heroes);
+}
+
 const state = {
   cardsByCat: {
     clash_royale: [],
     brawl_stars: [],
     hearthstone: [],
+    hs_bg: [],
+    hs_heroes: [],
   },
   category: "clash_royale",
+  hsPools: loadHsPools(),
+  hsPoolTab: "standard", // standard | bg | heroes
   hsFilter: { types: new Set(), rarities: new Set(), sets: new Set(), classes: new Set() },
+  bgFilter: {
+    types: new Set(),
+    races: new Set(),
+    tiers: new Set(),
+    atkMin: "",
+    atkMax: "",
+    hpMin: "",
+    hpMax: "",
+    tavernOnly: false,
+    tavernCoins: new Set(),
+  },
+  heroArmorFilter: new Set(),
   vibrationEnabled: loadVibrationPref(),
   route: "start", // start | categories | settings | home | pass_count | pass_names | pass_reveal | pass_play | pass_result | online_hub | online_room | deck | rules
   // Pass & Play
@@ -124,11 +162,113 @@ function activeCards() {
   return state.cardsByCat[state.category] || [];
 }
 
+function activeHsTotalCount() {
+  return (
+    (state.cardsByCat.hearthstone?.length || 0) +
+    (state.cardsByCat.hs_bg?.length || 0) +
+    (state.cardsByCat.hs_heroes?.length || 0)
+  );
+}
+
+function activeHsDeckCards(tab = state.hsPoolTab) {
+  if (tab === "bg") return state.cardsByCat.hs_bg || [];
+  if (tab === "heroes") return state.cardsByCat.hs_heroes || [];
+  return state.cardsByCat.hearthstone || [];
+}
+
+function activeGameCards() {
+  if (state.category !== "hearthstone") return activeCards();
+  const out = [];
+  if (state.hsPools.standard) out.push(...(state.cardsByCat.hearthstone || []));
+  if (state.hsPools.bg) out.push(...(state.cardsByCat.hs_bg || []));
+  if (state.hsPools.heroes) out.push(...(state.cardsByCat.hs_heroes || []));
+  return out;
+}
+
 function resetHsFilter(f = state.hsFilter) {
   f.types.clear();
   f.rarities.clear();
   f.sets.clear();
   f.classes.clear();
+}
+
+function resetBgFilter(f = state.bgFilter) {
+  f.types.clear();
+  f.races.clear();
+  f.tiers.clear();
+  f.atkMin = "";
+  f.atkMax = "";
+  f.hpMin = "";
+  f.hpMax = "";
+  f.tavernOnly = false;
+  f.tavernCoins.clear();
+}
+
+function isBgFilterEmpty(f = state.bgFilter) {
+  return (
+    f.types.size === 0 &&
+    f.races.size === 0 &&
+    f.tiers.size === 0 &&
+    !f.atkMin &&
+    !f.atkMax &&
+    !f.hpMin &&
+    !f.hpMax &&
+    !f.tavernOnly &&
+    f.tavernCoins.size === 0
+  );
+}
+
+function isBgPowerActive(f = state.bgFilter) {
+  return Boolean(f.atkMin || f.atkMax || f.hpMin || f.hpMax);
+}
+
+function getBgStatRanges() {
+  const cards = state.cardsByCat.hs_bg || [];
+  let minAtk = Infinity, maxAtk = -Infinity, minHp = Infinity, maxHp = -Infinity;
+  cards.forEach((c) => {
+    if (typeof c.bgAttack === "number" && c.bgAttack >= 0) {
+      if (c.bgAttack < minAtk) minAtk = c.bgAttack;
+      if (c.bgAttack > maxAtk) maxAtk = c.bgAttack;
+    }
+    if (typeof c.bgHealth === "number" && c.bgHealth >= 0) {
+      if (c.bgHealth < minHp) minHp = c.bgHealth;
+      if (c.bgHealth > maxHp) maxHp = c.bgHealth;
+    }
+  });
+  return {
+    minAtk: Number.isFinite(minAtk) ? minAtk : 0,
+    maxAtk: Number.isFinite(maxAtk) ? maxAtk : 17,
+    minHp: Number.isFinite(minHp) ? minHp : 1,
+    maxHp: Number.isFinite(maxHp) ? maxHp : 30,
+  };
+}
+
+function matchesBgFilter(card, f = state.bgFilter) {
+  if (f.tavernOnly || f.tavernCoins.size > 0) {
+    if (!card.bgIsTavern) return false;
+    if (f.tavernCoins.size > 0 && !f.tavernCoins.has(card.bgCoinCost)) return false;
+    return true;
+  }
+  if (f.types.size > 0 && !f.types.has(card.typeLabel)) return false;
+  if (f.races.size > 0 && !(card.bgRaces || []).some((r) => f.races.has(r))) return false;
+  if (f.tiers.size > 0 && !f.tiers.has(card.bgTier)) return false;
+  if (isBgPowerActive(f)) {
+    const aMin = f.atkMin !== "" ? Number(f.atkMin) : null;
+    const aMax = f.atkMax !== "" ? Number(f.atkMax) : null;
+    const hMin = f.hpMin !== "" ? Number(f.hpMin) : null;
+    const hMax = f.hpMax !== "" ? Number(f.hpMax) : null;
+    if (aMin !== null || aMax !== null) {
+      if (typeof card.bgAttack !== "number" || card.bgAttack < 0) return false;
+      if (aMin !== null && card.bgAttack < aMin) return false;
+      if (aMax !== null && card.bgAttack > aMax) return false;
+    }
+    if (hMin !== null || hMax !== null) {
+      if (typeof card.bgHealth !== "number" || card.bgHealth < 0) return false;
+      if (hMin !== null && card.bgHealth < hMin) return false;
+      if (hMax !== null && card.bgHealth > hMax) return false;
+    }
+  }
+  return true;
 }
 
 function isHsFilterEmpty(f = state.hsFilter) {
@@ -143,12 +283,22 @@ function matchesHsFilter(card, f = state.hsFilter) {
   return true;
 }
 
-function getSortedDeckCards(searchText, sortMode, hsFilterObj = state.hsFilter) {
+function getSortedDeckCards(searchText, sortMode, hsFilterObj = state.hsFilter, poolTab = state.hsPoolTab) {
   const cat = currentCat();
   const q = (searchText || "").trim().toLowerCase();
-  const list = activeCards();
+  const list = cat.isHearthstone ? activeHsDeckCards(poolTab) : activeCards();
   let base = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : [...list];
   if (cat.isHearthstone) {
+    if (poolTab === "bg") {
+      base = base.filter((c) => matchesBgFilter(c, state.bgFilter));
+      return base.sort((a, b) => (a.bgTier ?? 99) - (b.bgTier ?? 99) || a.name.localeCompare(b.name, "ru"));
+    }
+    if (poolTab === "heroes") {
+      if (state.heroArmorFilter.size > 0) {
+        base = base.filter((c) => state.heroArmorFilter.has(c.hsArmor));
+      }
+      return base.sort((a, b) => a.name.localeCompare(b.name, "ru"));
+    }
     base = base.filter((c) => matchesHsFilter(c, hsFilterObj));
     return base.sort((a, b) => (a.elixir ?? 0) - (b.elixir ?? 0) || a.name.localeCompare(b.name, "ru"));
   }
@@ -295,7 +445,13 @@ function esc(str) {
 }
 
 function cardImgUrl(card) {
-  if (card.imageUrl && (card._folder === "hs_cards" || currentCat().isHearthstone)) {
+  if (
+    card.imageUrl &&
+    (card._folder === "hs_cards" ||
+      card._folder === "hs_bg" ||
+      card._folder === "hs_heroes" ||
+      currentCat().isHearthstone)
+  ) {
     return card.imageUrl;
   }
   const folder = card._folder || currentCat().folder;
@@ -312,6 +468,8 @@ function findCardById(id) {
     state.cardsByCat.clash_royale.find((c) => c.id === id) ||
     state.cardsByCat.brawl_stars.find((c) => c.id === id) ||
     state.cardsByCat.hearthstone.find((c) => c.id === id) ||
+    state.cardsByCat.hs_bg.find((c) => c.id === id) ||
+    state.cardsByCat.hs_heroes.find((c) => c.id === id) ||
     null
   );
 }
@@ -379,9 +537,10 @@ function formatMMSS(sec) {
 }
 
 function createRoundData(playerNames, spyCount) {
-  const list = activeCards();
+  const list = activeGameCards();
+  const pool = list.length > 0 ? list : activeCards();
   const actualSpies = Math.min(Math.max(1, spyCount), maxSpiesFor(playerNames.length));
-  const card = list[Math.floor(Math.random() * list.length)];
+  const card = pool[Math.floor(Math.random() * pool.length)];
   const indices = playerNames.map((_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -829,6 +988,363 @@ function showExitConfirmModal(onConfirm) {
   };
 }
 
+function renderHsPoolSelectorHtml() {
+  const rows = [
+    ["standard", "Карты 1 vs 1", `${state.cardsByCat.hearthstone.length} карт`],
+    ["bg", "Поля сражений", `${state.cardsByCat.hs_bg.length} карт`],
+    ["heroes", "Список героев", `${state.cardsByCat.hs_heroes.length} героев`],
+  ];
+  return `
+    <div class="glass-card gold">
+      <div style="font-weight:700;margin-bottom:2px;">Списки карт для игры</div>
+      <div style="font-size:12.5px;color:var(--text-sec);margin-bottom:8px;">
+        Выберите один или несколько списков Hearthstone (выбор запоминается)
+      </div>
+      ${rows
+        .map(([key, label, sub]) => {
+          const isOn = Boolean(state.hsPools[key]);
+          return `
+            <div class="hs-pool-row">
+              <div>
+                <div style="font-weight:700;font-size:15px;">${label}</div>
+                <div style="font-size:12px;color:var(--text-muted);">${sub}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="hs-pool-state ${isOn ? "on" : ""}">${isOn ? "ON" : "OFF"}</span>
+                <button class="toggle-switch ${isOn ? "on" : ""}" data-hspool="${key}" aria-label="${label}">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function bindHsPoolSelector(onChange) {
+  appEl.querySelectorAll("[data-hspool]").forEach((btn) => {
+    btn.onclick = () => {
+      const k = btn.dataset.hspool;
+      state.hsPools[k] = !state.hsPools[k];
+      saveHsPools();
+      onChange();
+    };
+  });
+}
+
+function renderHsSubTabsHtml(barId) {
+  const tabs = [
+    ["standard", "Карты 1 vs 1"],
+    ["bg", "Поля сражений"],
+    ["heroes", "Список героев"],
+  ];
+  return `
+    <div class="segmented" style="margin-bottom:10px;" id="${barId}">
+      ${tabs
+        .map(
+          ([id, lbl]) =>
+            `<button class="seg-btn ${state.hsPoolTab === id ? "active" : ""}" data-hstab="${id}" style="font-size:12px;padding:0 4px;">${lbl}</button>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderBgFilterBarHtml(barId) {
+  const f = state.bgFilter;
+  const allActive = isBgFilterEmpty(f);
+  const pwrActive = isBgPowerActive(f);
+  const tavActive = f.tavernOnly || f.tavernCoins.size > 0;
+  return `
+    <div class="filter-wrap" id="${barId}">
+      <button class="filter-pill-btn ${allActive ? "active" : ""}" data-bgf="all">Все</button>
+      <button class="filter-pill-btn ${f.types.size > 0 ? "active" : ""}" data-bgf="types">${f.types.size > 0 ? `Тип (${f.types.size})` : "Тип"}</button>
+      <button class="filter-pill-btn ${f.races.size > 0 ? "active" : ""}" data-bgf="races">${f.races.size > 0 ? `Существо (${f.races.size})` : "Тип существа"}</button>
+      <button class="filter-pill-btn ${f.tiers.size > 0 ? "active" : ""}" data-bgf="tiers">${f.tiers.size > 0 ? `Таверна ур. (${f.tiers.size})` : "Ур. таверны"}</button>
+      <button class="filter-pill-btn ${pwrActive ? "active" : ""}" data-bgf="power">${pwrActive ? "Сила ✓" : "Сила"}</button>
+      <button class="filter-pill-btn ${tavActive ? "active" : ""}" data-bgf="tavern">${f.tavernCoins.size > 0 ? `Таверна (${f.tavernCoins.size})` : tavActive ? "Таверна ✓" : "Таверна"}</button>
+    </div>
+  `;
+}
+
+function openBgFilterModal(groupKey, onApplied) {
+  const cards = state.cardsByCat.hs_bg || [];
+  const f = state.bgFilter;
+  const titles = { types: "Тип", races: "Тип существа", tiers: "Уровень таверны" };
+  let options = [];
+  if (groupKey === "types") {
+    options = [...new Set(cards.filter((c) => !c.bgIsTavern).map((c) => c.typeLabel).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "ru")
+    );
+  } else if (groupKey === "races") {
+    options = [...new Set(cards.flatMap((c) => c.bgRaces || []).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "ru")
+    );
+  } else if (groupKey === "tiers") {
+    options = [...new Set(cards.map((c) => c.bgTier).filter((t) => typeof t === "number" && t > 0))].sort((a, b) => a - b);
+  }
+
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+  const draw = () => {
+    const sel = f[groupKey];
+    modal.innerHTML = `
+      <div class="glass-card gold" style="width:min(90vw,380px);max-height:80dvh;display:flex;flex-direction:column;margin:0;padding:18px;">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div style="font-size:18px;font-weight:800;color:var(--gold);">Фильтр: ${titles[groupKey]}</div>
+          ${sel.size > 0 ? `<button id="bgf-clear" style="background:none;border:none;color:var(--crimson);font-weight:700;cursor:pointer;">Сбросить</button>` : ""}
+        </div>
+        <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;margin-bottom:12px;">
+          ${options
+            .map((opt) => {
+              const checked = sel.has(opt);
+              const label = groupKey === "tiers" ? `Уровень ${opt}` : opt;
+              return `
+                <div class="hs-check-row ${checked ? "checked" : ""}" data-bgopt="${esc(opt)}">
+                  <span style="width:18px;text-align:center;">${checked ? "☑" : "☐"}</span>
+                  <span>${esc(label)}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        <button class="btn-gold" id="bgf-done" style="height:48px;">Готово</button>
+      </div>
+    `;
+    const clr = modal.querySelector("#bgf-clear");
+    if (clr) {
+      clr.onclick = () => {
+        sel.clear();
+        draw();
+        onApplied();
+      };
+    }
+    modal.querySelectorAll("[data-bgopt]").forEach((row) => {
+      row.onclick = () => {
+        const val = groupKey === "tiers" ? Number(row.dataset.bgopt) : row.dataset.bgopt;
+        f.tavernOnly = false;
+        f.tavernCoins.clear();
+        if (sel.has(val)) sel.delete(val);
+        else sel.add(val);
+        draw();
+        onApplied();
+      };
+    });
+    modal.querySelector("#bgf-done").onclick = () => modal.remove();
+  };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  overlayRoot.appendChild(modal);
+  draw();
+}
+
+function openBgPowerModal(onApplied) {
+  const f = state.bgFilter;
+  const r = getBgStatRanges();
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+  modal.innerHTML = `
+    <div class="glass-card gold" style="width:min(90vw,380px);margin:0;padding:18px;">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div style="font-size:18px;font-weight:800;color:var(--gold);">Фильтр: Сила</div>
+        <button id="pwr-clear" style="background:none;border:none;color:var(--crimson);font-weight:700;cursor:pointer;">Сбросить</button>
+      </div>
+      <div class="power-group">
+        <div class="power-group-title">⚔️ Урон</div>
+        <div class="power-row">
+          <label for="bg-atk-min">Больше</label>
+          <input id="bg-atk-min" inputmode="numeric" placeholder="от ${r.minAtk} до ${r.maxAtk}" value="${esc(f.atkMin)}" />
+        </div>
+        <div class="power-row">
+          <label for="bg-atk-max">Меньше</label>
+          <input id="bg-atk-max" inputmode="numeric" placeholder="от ${r.minAtk} до ${r.maxAtk}" value="${esc(f.atkMax)}" />
+        </div>
+      </div>
+      <div class="power-group">
+        <div class="power-group-title">❤️ ХП</div>
+        <div class="power-row">
+          <label for="bg-hp-min">Больше</label>
+          <input id="bg-hp-min" inputmode="numeric" placeholder="от ${r.minHp} до ${r.maxHp}" value="${esc(f.hpMin)}" />
+        </div>
+        <div class="power-row">
+          <label for="bg-hp-max">Меньше</label>
+          <input id="bg-hp-max" inputmode="numeric" placeholder="от ${r.minHp} до ${r.maxHp}" value="${esc(f.hpMax)}" />
+        </div>
+      </div>
+      <button class="btn-gold" id="pwr-done" style="height:48px;margin-top:4px;">Готово</button>
+    </div>
+  `;
+  const bindNum = (id, key) => {
+    const el = modal.querySelector(id);
+    el.oninput = () => {
+      el.value = el.value.replace(/\D/g, "").slice(0, 3);
+      f[key] = el.value;
+      f.tavernOnly = false;
+      f.tavernCoins.clear();
+      onApplied();
+    };
+  };
+  bindNum("#bg-atk-min", "atkMin");
+  bindNum("#bg-atk-max", "atkMax");
+  bindNum("#bg-hp-min", "hpMin");
+  bindNum("#bg-hp-max", "hpMax");
+  modal.querySelector("#pwr-clear").onclick = () => {
+    f.atkMin = "";
+    f.atkMax = "";
+    f.hpMin = "";
+    f.hpMax = "";
+    modal.querySelectorAll("input").forEach((i) => (i.value = ""));
+    onApplied();
+  };
+  modal.querySelector("#pwr-done").onclick = () => modal.remove();
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  overlayRoot.appendChild(modal);
+}
+
+function openBgTavernModal(onApplied) {
+  const cards = (state.cardsByCat.hs_bg || []).filter((c) => c.bgIsTavern);
+  const f = state.bgFilter;
+  const coinOptions = [...new Set(cards.map((c) => c.bgCoinCost).filter((x) => typeof x === "number" && x >= 0))].sort(
+    (a, b) => a - b
+  );
+  const coinWord = (n) => (n === 1 ? "монета" : n >= 2 && n <= 4 ? "монеты" : "монет");
+
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+  const draw = () => {
+    modal.innerHTML = `
+      <div class="glass-card gold" style="width:min(90vw,380px);max-height:80dvh;display:flex;flex-direction:column;margin:0;padding:18px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div style="font-size:18px;font-weight:800;color:var(--gold);">Таверна • Стоимость</div>
+          ${f.tavernOnly || f.tavernCoins.size > 0 ? `<button id="tav-clear" style="background:none;border:none;color:var(--crimson);font-weight:700;cursor:pointer;">Сбросить</button>` : ""}
+        </div>
+        <div style="font-size:12.5px;color:var(--text-sec);margin-bottom:10px;">
+          Карты таверны без типа существа. Выберите стоимость в монетах:
+        </div>
+        <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;margin-bottom:12px;">
+          <div class="hs-check-row ${f.tavernOnly && f.tavernCoins.size === 0 ? "checked" : ""}" id="tav-all-row">
+            <span style="width:18px;text-align:center;">${f.tavernOnly && f.tavernCoins.size === 0 ? "☑" : "☐"}</span>
+            <span>Все карты таверны (${cards.length})</span>
+          </div>
+          ${coinOptions
+            .map((cost) => {
+              const checked = f.tavernCoins.has(cost);
+              return `
+                <div class="hs-check-row ${checked ? "checked" : ""}" data-coin="${cost}">
+                  <span style="width:18px;text-align:center;">${checked ? "☑" : "☐"}</span>
+                  <span>${cost} ${coinWord(cost)}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        <button class="btn-gold" id="tav-done" style="height:48px;">Готово</button>
+      </div>
+    `;
+    const clr = modal.querySelector("#tav-clear");
+    if (clr) {
+      clr.onclick = () => {
+        f.tavernOnly = false;
+        f.tavernCoins.clear();
+        draw();
+        onApplied();
+      };
+    }
+    modal.querySelector("#tav-all-row").onclick = () => {
+      f.types.clear();
+      f.races.clear();
+      f.tiers.clear();
+      f.atkMin = f.atkMax = f.hpMin = f.hpMax = "";
+      f.tavernCoins.clear();
+      f.tavernOnly = !f.tavernOnly;
+      draw();
+      onApplied();
+    };
+    modal.querySelectorAll("[data-coin]").forEach((row) => {
+      row.onclick = () => {
+        const val = Number(row.dataset.coin);
+        f.types.clear();
+        f.races.clear();
+        f.tiers.clear();
+        f.atkMin = f.atkMax = f.hpMin = f.hpMax = "";
+        if (f.tavernCoins.has(val)) f.tavernCoins.delete(val);
+        else f.tavernCoins.add(val);
+        f.tavernOnly = f.tavernCoins.size > 0;
+        draw();
+        onApplied();
+      };
+    });
+    modal.querySelector("#tav-done").onclick = () => modal.remove();
+  };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  overlayRoot.appendChild(modal);
+  draw();
+}
+
+function renderHeroFilterBarHtml(barId) {
+  const cnt = state.heroArmorFilter.size;
+  return `
+    <div class="filter-wrap" id="${barId}">
+      <button class="filter-pill-btn ${cnt === 0 ? "active" : ""}" data-hf="all">Все</button>
+      <button class="filter-pill-btn ${cnt > 0 ? "active" : ""}" data-hf="armor">${cnt > 0 ? `Уровень защиты (${cnt})` : "Уровень защиты"}</button>
+    </div>
+  `;
+}
+
+function openHeroArmorModal(onApplied) {
+  const heroes = state.cardsByCat.hs_heroes || [];
+  const options = [...new Set(heroes.map((h) => h.hsArmor).filter((x) => typeof x === "number"))].sort((a, b) => a - b);
+  const sel = state.heroArmorFilter;
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+  const draw = () => {
+    modal.innerHTML = `
+      <div class="glass-card gold" style="width:min(90vw,380px);max-height:80dvh;display:flex;flex-direction:column;margin:0;padding:18px;">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div style="font-size:18px;font-weight:800;color:var(--gold);">Уровень защиты</div>
+          ${sel.size > 0 ? `<button id="hf-clear" style="background:none;border:none;color:var(--crimson);font-weight:700;cursor:pointer;">Сбросить</button>` : ""}
+        </div>
+        <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;margin-bottom:12px;">
+          ${options
+            .map((arm) => {
+              const checked = sel.has(arm);
+              return `
+                <div class="hs-check-row ${checked ? "checked" : ""}" data-armor="${arm}">
+                  <span style="width:18px;text-align:center;">${checked ? "☑" : "☐"}</span>
+                  <span>🛡️ Броня: ${arm}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        <button class="btn-gold" id="hf-done" style="height:48px;">Готово</button>
+      </div>
+    `;
+    const clr = modal.querySelector("#hf-clear");
+    if (clr) {
+      clr.onclick = () => {
+        sel.clear();
+        draw();
+        onApplied();
+      };
+    }
+    modal.querySelectorAll("[data-armor]").forEach((row) => {
+      row.onclick = () => {
+        const val = Number(row.dataset.armor);
+        if (sel.has(val)) sel.delete(val);
+        else sel.add(val);
+        draw();
+        onApplied();
+      };
+    });
+    modal.querySelector("#hf-done").onclick = () => modal.remove();
+  };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  overlayRoot.appendChild(modal);
+  draw();
+}
+
 function renderHsFilterBarHtml(f, barId) {
   const allActive = isHsFilterEmpty(f);
   const groups = [
@@ -1014,9 +1530,10 @@ function showCardPreviewModal(card, appendToOverlay = false) {
         </div>
       `;
     } else if (cat.isHearthstone) {
+      const isHero = card._folder === "hs_heroes" || card.cardType === "hero";
       topTabsHtml = `
         <div class="variant-tabs">
-          <button class="variant-tab ${brawlerTab === 0 ? "active-base" : ""}" style="${brawlerTab === 0 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="0">Карта</button>
+          <button class="variant-tab ${brawlerTab === 0 ? "active-base" : ""}" style="${brawlerTab === 0 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="0">${isHero ? "Герой" : "Карта"}</button>
           <button class="variant-tab ${brawlerTab === 1 ? "active-base" : ""}" style="${brawlerTab === 1 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="1">Описание</button>
         </div>
       `;
@@ -1032,19 +1549,50 @@ function showCardPreviewModal(card, appendToOverlay = false) {
 
     let bodyHtml = "";
     if (cat.isHearthstone && brawlerTab === 1) {
-      const metaRows = [
-        ["Тип", card.typeLabel],
-        ["Редкость", card.rarityLabel],
-        ["Набор", card.hsSet],
-        ["Класс", card.hsClassLabel],
-        ["Изготовление", card.hsCraftCost],
-        ["Распыление", card.hsDisenchant],
-        ["Статус", card.hsCollectible],
-      ].filter(([, v]) => Boolean(v));
+      const isHero = card._folder === "hs_heroes" || card.cardType === "hero";
+      const isBg = card._folder === "hs_bg";
+      const hpSrc = card.hsHeroPowerUrl || (card.hsHeroPowerFile ? `assets/hs_heropowers/${encodeURIComponent(card.hsHeroPowerFile)}` : "");
+      const hpFallback = `onerror="this.style.display='none';"`;
+      const metaRows = isHero
+        ? [
+            ["Тип", card.typeLabel || "Герой"],
+            ["Уровень защиты", typeof card.hsArmor === "number" ? String(card.hsArmor) : ""],
+            ["Сила героя", card.hsHeroPowerName],
+          ].filter(([, v]) => Boolean(v))
+        : isBg
+          ? [
+              ["Тип", card.bgIsTavern ? "Заклинание таверны" : card.typeLabel],
+              ["Тип существа", card.bgRaceLabel],
+              ["Уровень таверны", card.bgTier > 0 ? String(card.bgTier) : ""],
+              [
+                "Сила (Урон / ХП)",
+                card.bgAttack >= 0 && card.bgHealth >= 0 ? `${card.bgAttack} / ${card.bgHealth}` : "",
+              ],
+              ["Стоимость (монет)", card.bgCoinCost >= 0 ? String(card.bgCoinCost) : ""],
+            ].filter(([, v]) => Boolean(v))
+          : [
+              ["Тип", card.typeLabel],
+              ["Редкость", card.rarityLabel],
+              ["Набор", card.hsSet],
+              ["Класс", card.hsClassLabel],
+              ["Изготовление", card.hsCraftCost],
+              ["Распыление", card.hsDisenchant],
+              ["Статус", card.hsCollectible],
+            ].filter(([, v]) => Boolean(v));
       bodyHtml = `
         <div style="font-size:20px;font-weight:800;color:${rarityHex};">${esc(card.name)}</div>
         <div class="abilities-list">
           ${card.hsDescription ? `<div class="hs-desc-box" style="border-color:${rarityHex}55;">${esc(card.hsDescription)}</div>` : ""}
+          ${
+            isHero && hpSrc
+              ? `
+                <div class="hs-heropower-wrap">
+                  <div style="font-size:11px;font-weight:800;letter-spacing:0.8px;color:var(--gold);text-transform:uppercase;">Способность героя</div>
+                  <img src="${hpSrc}" alt="${esc(card.hsHeroPowerName || "Способность")}" ${hpFallback} />
+                </div>
+              `
+              : ""
+          }
           ${metaRows
             .map(
               ([k, val]) => `
@@ -1173,9 +1721,17 @@ function renderDeckOverlay() {
     return;
   }
   const cat = currentCat();
-  const total = activeCards().length;
-  if (!cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
-  const list = getSortedDeckCards(state.deckSearch, state.deckSort);
+  const total = cat.isHearthstone ? activeHsDeckCards().length : activeCards().length;
+  if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
+  const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
+  const hsFilterBar = !cat.isHearthstone
+    ? renderSortButtonsHtml(cat.sortModes, state.deckSort, "ovsort")
+    : state.hsPoolTab === "bg"
+      ? renderBgFilterBarHtml("ov-bgf-bar")
+      : state.hsPoolTab === "heroes"
+        ? renderHeroFilterBarHtml("ov-hf-bar")
+        : renderHsFilterBarHtml(state.hsFilter, "ov-hsf-bar");
+  const countWord = cat.isHearthstone && state.hsPoolTab === "heroes" ? "героев" : cat.itemWord;
 
   overlayRoot.innerHTML = `
     <div class="overlay-screen" id="deck-overlay-scroll">
@@ -1184,13 +1740,19 @@ function renderDeckOverlay() {
           <div class="topbar">
             <button class="back-btn" id="deck-overlay-back">←</button>
             <div>
-              <div class="topbar-sub" id="deck-overlay-count">${list.length} из ${total} ${cat.itemWord}</div>
+              <div class="topbar-sub" id="deck-overlay-count">${list.length} из ${total} ${countWord}</div>
               <div class="topbar-title">${esc(cat.deckTitle)}</div>
             </div>
           </div>
+          ${cat.isHearthstone ? renderHsSubTabsHtml("ov-hstab-bar") : ""}
           <input class="input" id="deck-overlay-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
-          ${renderSortButtonsHtml(cat.sortModes, state.deckSort, "ovsort")}
-          <div class="deck-grid" id="deck-overlay-grid">
+          ${hsFilterBar}
+          ${
+            list.length === 0
+              ? `<div id="ov-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
+              : ""
+          }
+          <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="deck-overlay-grid">
             ${list
               .map((c, idx) => {
                 const g = cardGlowClassAndStyle(c, idx);
@@ -1218,8 +1780,18 @@ function renderDeckOverlay() {
   const gridEl = document.getElementById("deck-overlay-grid");
   const countEl = document.getElementById("deck-overlay-count");
   const applyOverlayUpdate = () => {
-    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
-    if (countEl) countEl.textContent = `${sorted.length} из ${total} ${cat.itemWord}`;
+    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
+    if (countEl) countEl.textContent = `${sorted.length} из ${total} ${countWord}`;
+    const existingEmpty = document.getElementById("ov-empty");
+    if (sorted.length === 0 && !existingEmpty) {
+      const div = document.createElement("div");
+      div.id = "ov-empty";
+      div.style.cssText = "text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;";
+      div.textContent = "Нет карт по вашим фильтрам";
+      gridEl.parentElement.insertBefore(div, gridEl);
+    } else if (sorted.length > 0 && existingEmpty) {
+      existingEmpty.remove();
+    }
     flipReorderDeckGrid(gridEl, sorted, state.deckSort, scrollEl);
   };
 
@@ -1228,15 +1800,58 @@ function renderDeckOverlay() {
     applyOverlayUpdate();
   };
 
-  document.getElementById("ovsort-bar").onclick = (e) => {
-    const btn = e.target.closest("[data-ovsort]");
-    if (!btn) return;
-    state.deckSort = btn.dataset.ovsort;
-    document.querySelectorAll("#ovsort-bar .seg-btn").forEach((b) =>
-      b.classList.toggle("active", b.dataset.ovsort === state.deckSort)
-    );
-    applyOverlayUpdate();
-  };
+  if (cat.isHearthstone) {
+    document.getElementById("ov-hstab-bar").onclick = (e) => {
+      const btn = e.target.closest("[data-hstab]");
+      if (!btn) return;
+      state.hsPoolTab = btn.dataset.hstab;
+      renderDeckOverlay();
+    };
+    const hsfBar = document.getElementById("ov-hsf-bar");
+    if (hsfBar) {
+      hsfBar.onclick = (e) => {
+        const btn = e.target.closest("[data-hsf]");
+        if (!btn) return;
+        if (btn.dataset.hsf === "all") {
+          resetHsFilter();
+          renderDeckOverlay();
+        } else {
+          openHsFilterModal(btn.dataset.hsf, state.hsFilter, () => renderDeckOverlay());
+        }
+      };
+    }
+    const bgfBar = document.getElementById("ov-bgf-bar");
+    if (bgfBar) {
+      bgfBar.onclick = (e) => {
+        const btn = e.target.closest("[data-bgf]");
+        if (!btn) return;
+        const g = btn.dataset.bgf;
+        if (g === "all") { resetBgFilter(); renderDeckOverlay(); }
+        else if (g === "power") openBgPowerModal(() => renderDeckOverlay());
+        else if (g === "tavern") openBgTavernModal(() => renderDeckOverlay());
+        else openBgFilterModal(g, () => renderDeckOverlay());
+      };
+    }
+    const hfBar = document.getElementById("ov-hf-bar");
+    if (hfBar) {
+      hfBar.onclick = (e) => {
+        const btn = e.target.closest("[data-hf]");
+        if (!btn) return;
+        if (btn.dataset.hf === "all") { state.heroArmorFilter.clear(); renderDeckOverlay(); }
+        else openHeroArmorModal(() => renderDeckOverlay());
+      };
+    }
+  } else {
+    document.getElementById("ovsort-bar").onclick = (e) => {
+      const btn = e.target.closest("[data-ovsort]");
+      if (!btn) return;
+      state.deckSort = btn.dataset.ovsort;
+      document.querySelectorAll("#ovsort-bar .seg-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.ovsort === state.deckSort)
+      );
+      applyOverlayUpdate();
+    };
+  }
 
   gridEl.onclick = (e) => {
     const item = e.target.closest(".deck-item");
@@ -1250,70 +1865,97 @@ function openSpyGuessModal() {
   const cat = currentCat();
   let query = "";
   let sortMode = "name";
-  const initialList = getSortedDeckCards(query, sortMode);
+  let guessTab = state.hsPoolTab || "standard";
 
-  overlayRoot.innerHTML = `
-    <div class="modal-backdrop" id="guess-backdrop">
-      <div class="glass-card" style="width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
-        <div class="row-between" style="margin-bottom:8px;">
-          <div style="font-size:18px;font-weight:700;color:var(--gold);">${cat.hasElixir ? "Угадать карту" : "Угадать персонажа"}</div>
-          <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
-        </div>
-        <input class="input" id="guess-search" placeholder="${esc(cat.searchPlaceholder)}" value="" style="height:44px;margin-bottom:0;" />
-        ${renderSortButtonsHtml(cat.sortModes, sortMode, "gsort")}
-        <div style="overflow-y:auto;flex:1;margin-top:8px;" id="guess-scroll">
-          <div class="deck-grid" id="guess-grid" style="margin-top:0;gap:8px;">
-            ${initialList
-              .map((c, idx) => {
-                const g = cardGlowClassAndStyle(c, idx);
-                return `
-              <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
-                <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
-                <span>${esc(c.name)}</span>
-              </div>
-            `;
-              })
-              .join("")}
+  const drawGuessModal = () => {
+    const initialList = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab);
+    overlayRoot.innerHTML = `
+      <div class="modal-backdrop" id="guess-backdrop">
+        <div class="glass-card" style="width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
+          <div class="row-between" style="margin-bottom:8px;">
+            <div style="font-size:18px;font-weight:700;color:var(--gold);">${cat.isHearthstone ? "Угадать карту / героя" : cat.hasElixir ? "Угадать карту" : "Угадать персонажа"}</div>
+            <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
+          </div>
+          ${
+            cat.isHearthstone
+              ? `<div class="segmented" style="margin-bottom:8px;" id="gtab-bar">
+                  <button class="seg-btn ${guessTab === "standard" ? "active" : ""}" data-gtab="standard" style="font-size:11px;padding:0 4px;">1 vs 1</button>
+                  <button class="seg-btn ${guessTab === "bg" ? "active" : ""}" data-gtab="bg" style="font-size:11px;padding:0 4px;">Поля сражений</button>
+                  <button class="seg-btn ${guessTab === "heroes" ? "active" : ""}" data-gtab="heroes" style="font-size:11px;padding:0 4px;">Герои</button>
+                </div>`
+              : ""
+          }
+          <input class="input" id="guess-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(query)}" style="height:44px;margin-bottom:0;" />
+          ${cat.isHearthstone ? "" : renderSortButtonsHtml(cat.sortModes, sortMode, "gsort")}
+          <div style="overflow-y:auto;flex:1;margin-top:8px;" id="guess-scroll">
+            <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="guess-grid" style="margin-top:0;gap:8px;">
+              ${initialList
+                .map((c, idx) => {
+                  const g = cardGlowClassAndStyle(c, idx);
+                  return `
+                <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
+                  <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+                  <span>${esc(c.name)}</span>
+                </div>
+              `;
+                })
+                .join("")}
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  `;
+    `;
 
-  document.getElementById("guess-close").onclick = () => (overlayRoot.innerHTML = "");
-  document.getElementById("guess-backdrop").onclick = (e) => {
-    if (e.target.id === "guess-backdrop") overlayRoot.innerHTML = "";
+    document.getElementById("guess-close").onclick = () => (overlayRoot.innerHTML = "");
+    document.getElementById("guess-backdrop").onclick = (e) => {
+      if (e.target.id === "guess-backdrop") overlayRoot.innerHTML = "";
+    };
+
+    const scrollEl = document.getElementById("guess-scroll");
+    const gridEl = document.getElementById("guess-grid");
+    const applyGuessUpdate = () => {
+      const sorted = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab);
+      flipReorderDeckGrid(gridEl, sorted, sortMode, scrollEl);
+    };
+
+    document.getElementById("guess-search").oninput = (e) => {
+      query = e.target.value;
+      applyGuessUpdate();
+    };
+
+    const gtabBar = document.getElementById("gtab-bar");
+    if (gtabBar) {
+      gtabBar.onclick = (e) => {
+        const btn = e.target.closest("[data-gtab]");
+        if (!btn) return;
+        guessTab = btn.dataset.gtab;
+        drawGuessModal();
+      };
+    }
+
+    const gsortBar = document.getElementById("gsort-bar");
+    if (gsortBar) {
+      gsortBar.onclick = (e) => {
+        const btn = e.target.closest("[data-gsort]");
+        if (!btn) return;
+        sortMode = btn.dataset.gsort;
+        document.querySelectorAll("#gsort-bar .seg-btn").forEach((b) =>
+          b.classList.toggle("active", b.dataset.gsort === sortMode)
+        );
+        applyGuessUpdate();
+      };
+    }
+
+    gridEl.onclick = (e) => {
+      const item = e.target.closest(".deck-item");
+      if (!item) return;
+      const cid = item.dataset.cardId;
+      overlayRoot.innerHTML = "";
+      onlineGuessCard(cid);
+    };
   };
 
-  const scrollEl = document.getElementById("guess-scroll");
-  const gridEl = document.getElementById("guess-grid");
-  const applyGuessUpdate = () => {
-    const sorted = getSortedDeckCards(query, sortMode);
-    flipReorderDeckGrid(gridEl, sorted, sortMode, scrollEl);
-  };
-
-  document.getElementById("guess-search").oninput = (e) => {
-    query = e.target.value;
-    applyGuessUpdate();
-  };
-
-  document.getElementById("gsort-bar").onclick = (e) => {
-    const btn = e.target.closest("[data-gsort]");
-    if (!btn) return;
-    sortMode = btn.dataset.gsort;
-    document.querySelectorAll("#gsort-bar .seg-btn").forEach((b) =>
-      b.classList.toggle("active", b.dataset.gsort === sortMode)
-    );
-    applyGuessUpdate();
-  };
-
-  gridEl.onclick = (e) => {
-    const item = e.target.closest(".deck-item");
-    if (!item) return;
-    const cid = item.dataset.cardId;
-    overlayRoot.innerHTML = "";
-    onlineGuessCard(cid);
-  };
+  drawGuessModal();
 }
 
 // ------------------------------------------------------------------
@@ -1440,7 +2082,7 @@ function renderCategories() {
           <img src="assets/cat_hearthstone.png" alt="Hearthstone" class="cat-icon" />
           <div style="flex:1;">
             <div class="mode-title" style="font-size:19px;">Hearthstone</div>
-            <div class="mode-desc">${state.cardsByCat.hearthstone.length} карт • Классы, наборы и фильтры</div>
+            <div class="mode-desc">${activeHsTotalCount()} карт и героев • 1 vs 1, Поля сражений</div>
           </div>
           <div style="color:var(--gold);font-size:22px;">›</div>
         </div>
@@ -1514,7 +2156,7 @@ function renderSettings() {
 function renderHome() {
   stopPassTimer();
   const cat = currentCat();
-  const total = activeCards().length;
+  const total = cat.isHearthstone ? activeHsTotalCount() : activeCards().length;
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
@@ -1665,9 +2307,17 @@ function renderPassCount() {
         </div>
       </div>
 
-      <button class="btn-gold" id="btn-next-names" style="margin-top:8px;">Далее — имена игроков →</button>
+      ${currentCat().isHearthstone ? renderHsPoolSelectorHtml() : ""}
+
+      <button class="btn-gold" id="btn-next-names" style="margin-top:8px;" ${currentCat().isHearthstone && !hasAnyHsPool() ? "disabled" : ""}>
+        ${currentCat().isHearthstone && !hasAnyHsPool() ? "Включите хотя бы один список" : "Далее — имена игроков →"}
+      </button>
     </div>
   `;
+
+  if (currentCat().isHearthstone) {
+    bindHsPoolSelector(() => renderPassCount());
+  }
 
   document.getElementById("back-home").onclick = () => {
     state.route = "home";
@@ -1867,7 +2517,7 @@ function renderPassReveal() {
                 <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
                 <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
                 <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
-                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().hasElixir ? "Вы не знаете карту Clash Royale. Маскируйтесь!" : "Вы не знаете персонажа Brawl Stars. Маскируйтесь!"}
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().isHearthstone ? "Вы не знаете карту/героя Hearthstone. Маскируйтесь!" : currentCat().hasElixir ? "Вы не знаете карту Clash Royale. Маскируйтесь!" : "Вы не знаете персонажа Brawl Stars. Маскируйтесь!"}
                 </div>
               `
                 : `
@@ -2251,8 +2901,9 @@ function renderOnlineRoom() {
               </div>
             </div>
           </div>
-          <button class="btn-gold" id="btn-online-start" ${players.length < 3 ? "disabled" : ""}>
-            ${players.length < 3 ? `Ожидание игроков (${players.length}/3)` : "▶ Начать раунд"}
+          ${currentCat().isHearthstone ? renderHsPoolSelectorHtml() : ""}
+          <button class="btn-gold" id="btn-online-start" ${players.length < 3 || (currentCat().isHearthstone && !hasAnyHsPool()) ? "disabled" : ""}>
+            ${currentCat().isHearthstone && !hasAnyHsPool() ? "Включите хотя бы один список" : players.length < 3 ? `Ожидание игроков (${players.length}/3)` : "▶ Начать раунд"}
           </button>
         `
           : `
@@ -2294,7 +2945,7 @@ function renderOnlineRoom() {
                 <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
                 <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
                 <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
-                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().hasElixir ? "Слушайте подсказки и угадайте карту Clash Royale!" : "Слушайте подсказки и угадайте персонажа Brawl Stars!"}
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().isHearthstone ? "Слушайте подсказки и угадайте карту/героя Hearthstone!" : currentCat().hasElixir ? "Слушайте подсказки и угадайте карту Clash Royale!" : "Слушайте подсказки и угадайте персонажа Brawl Stars!"}
                 </div>
               `
                 : `
@@ -2437,6 +3088,9 @@ function renderOnlineRoom() {
   appEl.querySelectorAll("[data-kick-id]").forEach((btn) => {
     btn.onclick = () => onlineKickPlayer(btn.dataset.kickId);
   });
+  if (currentCat().isHearthstone && isHost && r.phase === "LOBBY") {
+    bindHsPoolSelector(() => renderOnlineRoom());
+  }
   const startBtn = document.getElementById("btn-online-start");
   if (startBtn) startBtn.onclick = () => onlineStartRound();
 
@@ -2475,21 +3129,30 @@ function renderOnlineRoom() {
 
 function renderDeck() {
   const cat = currentCat();
-  const total = activeCards().length;
+  const total = cat.isHearthstone ? activeHsDeckCards().length : activeCards().length;
   if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
-  const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter);
+  const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
+  const countWord = cat.isHearthstone && state.hsPoolTab === "heroes" ? "героев" : cat.itemWord;
+  const filterOrSortHtml = !cat.isHearthstone
+    ? renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")
+    : state.hsPoolTab === "bg"
+      ? renderBgFilterBarHtml("bgf-deck-bar")
+      : state.hsPoolTab === "heroes"
+        ? renderHeroFilterBarHtml("hf-deck-bar")
+        : renderHsFilterBarHtml(state.hsFilter, "hsf-deck-bar");
 
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
         <button class="back-btn" id="deck-back">←</button>
         <div>
-          <div class="topbar-sub" id="deck-count">${list.length} из ${total} ${cat.itemWord}</div>
+          <div class="topbar-sub" id="deck-count">${list.length} из ${total} ${countWord}</div>
           <div class="topbar-title">${esc(cat.deckTitle)}</div>
         </div>
       </div>
+      ${cat.isHearthstone ? renderHsSubTabsHtml("hstab-deck-bar") : ""}
       <input class="input" id="deck-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
-      ${cat.isHearthstone ? renderHsFilterBarHtml(state.hsFilter, "hsf-deck-bar") : renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")}
+      ${filterOrSortHtml}
       ${
         list.length === 0
           ? `<div id="deck-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
@@ -2519,8 +3182,8 @@ function renderDeck() {
   const gridEl = document.getElementById("deck-grid");
   const countEl = document.getElementById("deck-count");
   const applyDeckUpdate = () => {
-    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter);
-    if (countEl) countEl.textContent = `${sorted.length} из ${total} ${cat.itemWord}`;
+    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
+    if (countEl) countEl.textContent = `${sorted.length} из ${total} ${countWord}`;
     if (cat.isHearthstone) {
       const existingEmpty = document.getElementById("deck-empty");
       if (sorted.length === 0 && !existingEmpty) {
@@ -2542,18 +3205,57 @@ function renderDeck() {
   };
 
   if (cat.isHearthstone) {
-    const bar = document.getElementById("hsf-deck-bar");
-    bar.onclick = (e) => {
-      const btn = e.target.closest("[data-hsf]");
+    document.getElementById("hstab-deck-bar").onclick = (e) => {
+      const btn = e.target.closest("[data-hstab]");
       if (!btn) return;
-      const g = btn.dataset.hsf;
-      if (g === "all") {
-        resetHsFilter();
-        renderDeck();
-      } else {
-        openHsFilterModal(g, state.hsFilter, () => renderDeck());
-      }
+      state.hsPoolTab = btn.dataset.hstab;
+      renderDeck();
     };
+    const bar = document.getElementById("hsf-deck-bar");
+    if (bar) {
+      bar.onclick = (e) => {
+        const btn = e.target.closest("[data-hsf]");
+        if (!btn) return;
+        const g = btn.dataset.hsf;
+        if (g === "all") {
+          resetHsFilter();
+          renderDeck();
+        } else {
+          openHsFilterModal(g, state.hsFilter, () => renderDeck());
+        }
+      };
+    }
+    const bgBar = document.getElementById("bgf-deck-bar");
+    if (bgBar) {
+      bgBar.onclick = (e) => {
+        const btn = e.target.closest("[data-bgf]");
+        if (!btn) return;
+        const g = btn.dataset.bgf;
+        if (g === "all") {
+          resetBgFilter();
+          renderDeck();
+        } else if (g === "power") {
+          openBgPowerModal(() => renderDeck());
+        } else if (g === "tavern") {
+          openBgTavernModal(() => renderDeck());
+        } else {
+          openBgFilterModal(g, () => renderDeck());
+        }
+      };
+    }
+    const hBar = document.getElementById("hf-deck-bar");
+    if (hBar) {
+      hBar.onclick = (e) => {
+        const btn = e.target.closest("[data-hf]");
+        if (!btn) return;
+        if (btn.dataset.hf === "all") {
+          state.heroArmorFilter.clear();
+          renderDeck();
+        } else {
+          openHeroArmorModal(() => renderDeck());
+        }
+      };
+    }
   } else {
     document.getElementById("dsort-bar").onclick = (e) => {
       const btn = e.target.closest("[data-dsort]");
@@ -2681,21 +3383,29 @@ async function init() {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
   try {
-    const [crRes, bsRes, hsRes] = await Promise.all([
+    const [crRes, bsRes, hsRes, bgRes, heroRes] = await Promise.all([
       fetch("assets/cards.json"),
       fetch("assets/brawlers.json"),
       fetch("assets/hearthstone.json"),
+      fetch("assets/hs_bg.json"),
+      fetch("assets/hs_heroes.json"),
     ]);
     const cr = await crRes.json();
     const bs = await bsRes.json();
     const hs = await hsRes.json();
+    const bg = await bgRes.json();
+    const heroes = await heroRes.json();
     state.cardsByCat.clash_royale = cr.map((c) => ({ ...c, _folder: "cards" }));
     state.cardsByCat.brawl_stars = bs.map((c) => ({ ...c, _folder: "brawlers" }));
     state.cardsByCat.hearthstone = hs.map((c) => ({ ...c, _folder: "hs_cards" }));
+    state.cardsByCat.hs_bg = bg.map((c) => ({ ...c, _folder: "hs_bg" }));
+    state.cardsByCat.hs_heroes = heroes.map((c) => ({ ...c, _folder: "hs_heroes" }));
   } catch {
     state.cardsByCat.clash_royale = [];
     state.cardsByCat.brawl_stars = [];
     state.cardsByCat.hearthstone = [];
+    state.cardsByCat.hs_bg = [];
+    state.cardsByCat.hs_heroes = [];
   }
   render();
 }
