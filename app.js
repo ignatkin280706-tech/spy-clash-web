@@ -1683,9 +1683,11 @@ function renderPassReveal() {
   `;
 
   document.getElementById("back-names").onclick = () => {
-    state.passRound = null;
-    state.route = "pass_names";
-    render();
+    showExitConfirmModal(() => {
+      state.passRound = null;
+      state.route = "start";
+      render();
+    });
   };
 
   document.getElementById("flip-scene").onclick = () => {
@@ -1754,9 +1756,12 @@ function renderPassPlay() {
   `;
 
   document.getElementById("back-setup").onclick = () => {
-    stopPassTimer();
-    state.route = "pass_names";
-    render();
+    showExitConfirmModal(() => {
+      stopPassTimer();
+      state.passRound = null;
+      state.route = "start";
+      render();
+    });
   };
   const pauseBtn = document.getElementById("btn-pause-timer");
   if (pauseBtn) {
@@ -2162,7 +2167,7 @@ function renderOnlineRoom() {
   `;
 
   document.getElementById("online-leave").onclick = () => {
-    if (r.phase === "FINISHED") {
+    if (r.phase !== "LOBBY") {
       showExitConfirmModal(() => {
         onlineLeaveRoom();
         state.route = "start";
