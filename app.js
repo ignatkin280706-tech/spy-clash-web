@@ -1,0 +1,1517 @@
+const FIREBASE_DB_URL = "https://clash-royale-spy-default-rtdb.firebaseio.com";
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+const appEl = document.getElementById("app");
+const overlayRoot = document.getElementById("overlay-root");
+
+const state = {
+  cards: [],
+  route: "home", // home | pass_count | pass_names | pass_reveal | pass_play | pass_result | online_hub | online_room | deck | rules
+  // Pass & Play
+  playerCount: 4,
+  spyCount: 1,
+  timerMinutes: 0,
+  customTimerText: "",
+  nameInputs: ["", "", "", ""],
+  passRound: null,
+  cardFlipped: false,
+  remainingSec: 0,
+  timerPaused: false,
+  timerInterval: null,
+  // Online Firebase
+  onlineName: localStorage.getItem("spy_online_name") || "",
+  joinCode: "",
+  myPlayerId: "",
+  onlineRoom: null,
+  onlineError: "",
+  onlineLoading: false,
+  onlinePollTimer: null,
+  onlineCardFlipped: false,
+  copiedCode: false,
+  // Deck
+  deckSearch: "",
+  deckOverlayOpen: false,
+};
+
+function esc(str) {
+  return String(str ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function cardImgUrl(card) {
+  return `assets/cards/${encodeURIComponent(card.file)}`;
+}
+
+function findCardById(id) {
+  return state.cards.find((c) => c.id === id) || null;
+}
+
+function maxSpiesFor(n) {
+  return Math.max(1, Math.floor((n - 1) / 2));
+}
+
+function isDefaultName(s) {
+  return /^Игрок \d+$/.test((s || "").trim());
+}
+
+function loadSavedNames() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("spy_pass_names") || "[]");
+    if (Array.isArray(raw)) return raw.filter((x) => typeof x === "string" && !isDefaultName(x));
+  } catch {}
+  return [];
+}
+
+function saveCustomNames(names) {
+  localStorage.setItem("spy_pass_names", JSON.stringify(names));
+}
+
+function syncNameInputs(count) {
+  const saved = loadSavedNames();
+  state.nameInputs = Array.from({ length: count }, (_, i) => {
+    const cur = state.nameInputs[i];
+    if (cur && cur.trim() && !isDefaultName(cur)) return cur;
+    return saved[i] || "";
+  });
+}
+
+function stopPassTimer() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+}
+
+function startPassTimer() {
+  stopPassTimer();
+  if (state.timerMinutes <= 0) return;
+  state.timerInterval = setInterval(() => {
+    if (state.route === "pass_play" && !state.timerPaused && state.remainingSec > 0) {
+      state.remainingSec -= 1;
+      const el = document.getElementById("live-timer-val");
+      const pill = document.getElementById("live-timer-pill");
+      if (el) {
+        el.textContent = formatMMSS(state.remainingSec);
+        el.classList.toggle("urgent", state.remainingSec <= 60);
+      }
+      if (pill && state.remainingSec === 0) {
+        pill.textContent = "ВРЕМЯ ВЫШЛО!";
+        pill.classList.add("crimson");
+      }
+    }
+  }, 1000);
+}
+
+function formatMMSS(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function createRoundData(playerNames, spyCount) {
+  const actualSpies = Math.min(Math.max(1, spyCount), maxSpiesFor(playerNames.length));
+  const card = state.cards[Math.floor(Math.random() * state.cards.length)];
+  const indices = playerNames.map((_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const spySet = new Set(indices.slice(0, actualSpies));
+  const players = playerNames.map((name, i) => ({
+    id: `p_${i}`,
+    name,
+    isSpy: spySet.has(i),
+  }));
+  const firstPlayerName = players[Math.floor(Math.random() * players.length)].name;
+  return { card, players, currentIndex: 0, firstPlayerName };
+}
+
+function generateRoomCode() {
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+function randomId() {
+  return "w_" + Math.random().toString(36).slice(2, 10);
+}
+
+// ------------------------------------------------------------------
+// Firebase Realtime Database REST (100% совместим с Android-приложением!)
+// ------------------------------------------------------------------
+
+async function fbReq(method, path, body = null) {
+  const res = await fetch(`${FIREBASE_DB_URL}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body !== null ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function stopOnlinePoll() {
+  if (state.onlinePollTimer) {
+    clearInterval(state.onlinePollTimer);
+    state.onlinePollTimer = null;
+  }
+}
+
+async function onlineCreateRoom() {
+  const name = state.onlineName.trim();
+  if (!name) return;
+  localStorage.setItem("spy_online_name", name);
+  state.onlineError = "";
+  state.onlineLoading = true;
+  render();
+
+  const pid = randomId();
+  const code = generateRoomCode();
+  const room = {
+    code,
+    hostId: pid,
+    roomName: `Комната ${name}`,
+    phase: "LOBBY",
+    spyCount: 1,
+    players: { [pid]: { id: pid, name, isHost: true } },
+    spyIds: [],
+    cardId: "",
+    cardName: "",
+    firstPlayerName: "",
+    votes: {},
+    winner: "",
+    reason: "",
+    updatedAt: Date.now(),
+  };
+
+  try {
+    await fbReq("PUT", `/rooms/${code}.json`, room);
+    state.myPlayerId = pid;
+    state.onlineRoom = room;
+    state.onlineCardFlipped = false;
+    state.copiedCode = false;
+    state.route = "online_room";
+    startOnlinePoll(code);
+  } catch (e) {
+    state.onlineError = `Не удалось создать комнату: ${e.message}`;
+  } finally {
+    state.onlineLoading = false;
+    render();
+  }
+}
+
+async function onlineJoinRoom() {
+  const name = state.onlineName.trim();
+  const code = state.joinCode.trim().toUpperCase();
+  if (!name || code.length < 4) return;
+  localStorage.setItem("spy_online_name", name);
+  state.onlineError = "";
+  state.onlineLoading = true;
+  render();
+
+  try {
+    const existing = await fbReq("GET", `/rooms/${code}.json`);
+    if (!existing) {
+      state.onlineError = `Комната ${code} не найдена.`;
+      return;
+    }
+    if (existing.phase !== "LOBBY") {
+      state.onlineError = `В комнате ${code} раунд уже начался.`;
+      return;
+    }
+    const pid = randomId();
+    const me = { id: pid, name, isHost: false };
+    await fbReq("PUT", `/rooms/${code}/players/${pid}.json`, me);
+    state.myPlayerId = pid;
+    state.onlineRoom = {
+      ...existing,
+      players: { ...(existing.players || {}), [pid]: me },
+    };
+    state.onlineCardFlipped = false;
+    state.route = "online_room";
+    startOnlinePoll(code);
+  } catch (e) {
+    state.onlineError = `Ошибка входа: ${e.message}`;
+  } finally {
+    state.onlineLoading = false;
+    render();
+  }
+}
+
+function startOnlinePoll(code) {
+  stopOnlinePoll();
+  state.onlinePollTimer = setInterval(async () => {
+    if (state.route !== "online_room") {
+      stopOnlinePoll();
+      return;
+    }
+    try {
+      const latest = await fbReq("GET", `/rooms/${code}.json`);
+      if (!latest) {
+        stopOnlinePoll();
+        state.onlineRoom = null;
+        state.onlineError = "Организатор закрыл комнату.";
+        state.route = "online_hub";
+        render();
+        return;
+      }
+      const prevPhase = state.onlineRoom?.phase;
+      const prevUpdated = state.onlineRoom?.updatedAt;
+      const prevPlayers = Object.keys(state.onlineRoom?.players || {}).length;
+      const prevVotes = Object.keys(state.onlineRoom?.votes || {}).length;
+      const newPlayers = Object.keys(latest.players || {}).length;
+      const newVotes = Object.keys(latest.votes || {}).length;
+
+      state.onlineRoom = latest;
+      if (prevPhase !== latest.phase) {
+        state.onlineCardFlipped = false;
+      }
+
+      // Хост автоматически подводит итог, когда все проголосовали
+      if (
+        latest.hostId === state.myPlayerId &&
+        latest.phase === "VOTING" &&
+        newPlayers > 0 &&
+        newVotes >= newPlayers
+      ) {
+        await onlineFinalizeVoting();
+        return;
+      }
+
+      if (
+        prevPhase !== latest.phase ||
+        prevUpdated !== latest.updatedAt ||
+        prevPlayers !== newPlayers ||
+        prevVotes !== newVotes
+      ) {
+        render();
+      }
+    } catch {}
+  }, 1200);
+}
+
+function getOnlinePlayers(room) {
+  return Object.values(room?.players || {}).sort((a, b) => {
+    if (a.isHost !== b.isHost) return a.isHost ? -1 : 1;
+    return a.name.localeCompare(b.name, "ru");
+  });
+}
+
+async function onlineSetSpies(count) {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId) return;
+  r.spyCount = count;
+  r.updatedAt = Date.now();
+  render();
+  await fbReq("PATCH", `/rooms/${r.code}.json`, { spyCount: count, updatedAt: r.updatedAt });
+}
+
+async function onlineStartRound() {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId) return;
+  const players = getOnlinePlayers(r);
+  if (players.length < 3) return;
+
+  const actualSpies = Math.min(Math.max(1, r.spyCount || 1), maxSpiesFor(players.length));
+  const round = createRoundData(players.map((p) => p.name), actualSpies);
+  const spyIds = players.filter((_, i) => round.players[i].isSpy).map((p) => p.id);
+
+  const updated = {
+    ...r,
+    phase: "PLAYING",
+    spyCount: actualSpies,
+    spyIds,
+    cardId: round.card.id,
+    cardName: round.card.name,
+    firstPlayerName: round.firstPlayerName,
+    votes: {},
+    winner: "",
+    reason: "",
+    updatedAt: Date.now(),
+  };
+  state.onlineRoom = updated;
+  state.onlineCardFlipped = false;
+  render();
+  await fbReq("PUT", `/rooms/${r.code}.json`, updated);
+}
+
+async function onlineStartVoting() {
+  const r = state.onlineRoom;
+  if (!r || r.phase !== "PLAYING") return;
+  const updated = { ...r, phase: "VOTING", votes: {}, updatedAt: Date.now() };
+  state.onlineRoom = updated;
+  render();
+  await fbReq("PUT", `/rooms/${r.code}.json`, updated);
+}
+
+async function onlineCastVote(targetId) {
+  const r = state.onlineRoom;
+  if (!r || r.phase !== "VOTING" || targetId === state.myPlayerId) return;
+  r.votes = { ...(r.votes || {}), [state.myPlayerId]: targetId };
+  render();
+  await fbReq("PUT", `/rooms/${r.code}/votes/${state.myPlayerId}.json`, targetId);
+}
+
+async function onlineFinalizeVoting() {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId || r.phase !== "VOTING") return;
+  const players = getOnlinePlayers(r);
+  const votes = r.votes || {};
+  const counts = {};
+  Object.values(votes).forEach((t) => (counts[t] = (counts[t] || 0) + 1));
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  let winner = "spies";
+  let reason = "Никто не проголосовал — шпионы остались нераскрытыми!";
+  if (entries.length > 0) {
+    const topVotes = entries[0][1];
+    const tied = entries.filter((e) => e[1] === topVotes);
+    if (tied.length > 1) {
+      reason = "Голоса разделились поровну — шпионы ушли от разоблачения!";
+    } else {
+      const accused = players.find((p) => p.id === tied[0][0]);
+      if (accused && (r.spyIds || []).includes(accused.id)) {
+        winner = "civilians";
+        reason = `Игроки разоблачили шпиона (${accused.name})!`;
+      } else if (accused) {
+        winner = "spies";
+        reason = `Игроки ошиблись и обвинили мирного (${accused.name})!`;
+      }
+    }
+  }
+  const updated = { ...r, phase: "FINISHED", winner, reason, updatedAt: Date.now() };
+  state.onlineRoom = updated;
+  render();
+  await fbReq("PUT", `/rooms/${r.code}.json`, updated);
+}
+
+async function onlineGuessCard(cardId) {
+  const r = state.onlineRoom;
+  if (!r || !(r.spyIds || []).includes(state.myPlayerId)) return;
+  const spyName = r.players?.[state.myPlayerId]?.name || "Шпион";
+  const guessed = findCardById(cardId);
+  if (!guessed) return;
+  const correct = guessed.id === r.cardId;
+  const updated = {
+    ...r,
+    phase: "FINISHED",
+    winner: correct ? "spies" : "civilians",
+    reason: correct
+      ? `Шпион (${spyName}) угадал карту: ${guessed.name}!`
+      : `Шпион (${spyName}) назвал «${guessed.name}» и ошибся! Была карта: ${r.cardName}.`,
+    updatedAt: Date.now(),
+  };
+  state.onlineRoom = updated;
+  render();
+  await fbReq("PUT", `/rooms/${r.code}.json`, updated);
+}
+
+async function onlineRevealAll() {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId) return;
+  const updated = {
+    ...r,
+    phase: "FINISHED",
+    winner: "none",
+    reason: "Организатор раскрыл карты раунда.",
+    updatedAt: Date.now(),
+  };
+  state.onlineRoom = updated;
+  render();
+  await fbReq("PUT", `/rooms/${r.code}.json`, updated);
+}
+
+async function onlineBackToLobby() {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId) return;
+  const updated = {
+    ...r,
+    phase: "LOBBY",
+    spyIds: [],
+    cardId: "",
+    cardName: "",
+    votes: {},
+    winner: "",
+    reason: "",
+    updatedAt: Date.now(),
+  };
+  state.onlineRoom = updated;
+  render();
+  await fbReq("PUT", `/rooms/${r.code}.json`, updated);
+}
+
+async function onlineLeaveRoom() {
+  stopOnlinePoll();
+  const r = state.onlineRoom;
+  const pid = state.myPlayerId;
+  state.onlineRoom = null;
+  state.route = "online_hub";
+  render();
+  if (r) {
+    try {
+      if (r.hostId === pid) {
+        await fbReq("DELETE", `/rooms/${r.code}.json`);
+      } else {
+        await fbReq("DELETE", `/rooms/${r.code}/players/${pid}.json`);
+      }
+    } catch {}
+  }
+}
+
+// ------------------------------------------------------------------
+// Overlays (Deck overlay during game + Large Card Preview + Spy Guess)
+// ------------------------------------------------------------------
+
+function showCardPreviewModal(card) {
+  overlayRoot.innerHTML = `
+    <div class="modal-backdrop" id="preview-backdrop">
+      <div class="card-preview-modal">
+        <img src="${cardImgUrl(card)}" alt="${esc(card.name)}" />
+        <div style="font-size:24px;font-weight:800;color:var(--gold);margin-top:14px;">${esc(card.name)}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Нажмите, чтобы закрыть</div>
+      </div>
+    </div>
+  `;
+  document.getElementById("preview-backdrop").onclick = () => {
+    overlayRoot.innerHTML = "";
+  };
+}
+
+function openDeckOverlay() {
+  state.deckOverlayOpen = true;
+  renderDeckOverlay();
+}
+
+function renderDeckOverlay() {
+  if (!state.deckOverlayOpen) {
+    overlayRoot.innerHTML = "";
+    return;
+  }
+  const q = state.deckSearch.trim().toLowerCase();
+  const list = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : state.cards;
+
+  overlayRoot.innerHTML = `
+    <div class="overlay-screen">
+      <div class="app-shell">
+        <div class="screen">
+          <div class="topbar">
+            <button class="back-btn" id="deck-overlay-back">←</button>
+            <div>
+              <div class="topbar-sub">${list.length} из ${state.cards.length} карт</div>
+              <div class="topbar-title">Колода Clash Royale</div>
+            </div>
+          </div>
+          <input class="input" id="deck-overlay-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
+          <div class="deck-grid" id="deck-overlay-grid">
+            ${list
+              .map(
+                (c) => `
+              <div class="deck-item" data-card-id="${esc(c.id)}">
+                <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+                <span>${esc(c.name)}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("deck-overlay-back").onclick = () => {
+    state.deckOverlayOpen = false;
+    state.deckSearch = "";
+    overlayRoot.innerHTML = "";
+  };
+
+  const searchEl = document.getElementById("deck-overlay-search");
+  searchEl.oninput = (e) => {
+    state.deckSearch = e.target.value;
+    const pos = e.target.selectionStart;
+    renderDeckOverlay();
+    const again = document.getElementById("deck-overlay-search");
+    if (again) {
+      again.focus();
+      again.setSelectionRange(pos, pos);
+    }
+  };
+
+  document.getElementById("deck-overlay-grid").onclick = (e) => {
+    const item = e.target.closest(".deck-item");
+    if (!item) return;
+    const card = findCardById(item.dataset.cardId);
+    if (card) {
+      const modal = document.createElement("div");
+      modal.className = "modal-backdrop";
+      modal.innerHTML = `
+        <div class="card-preview-modal">
+          <img src="${cardImgUrl(card)}" alt="${esc(card.name)}" />
+          <div style="font-size:24px;font-weight:800;color:var(--gold);margin-top:14px;">${esc(card.name)}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Нажмите, чтобы закрыть</div>
+        </div>
+      `;
+      modal.onclick = () => modal.remove();
+      overlayRoot.appendChild(modal);
+    }
+  };
+}
+
+function openSpyGuessModal() {
+  let query = "";
+  const draw = () => {
+    const q = query.trim().toLowerCase();
+    const list = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : state.cards;
+    overlayRoot.innerHTML = `
+      <div class="modal-backdrop" id="guess-backdrop">
+        <div class="glass-card" style="width:min(90vw,400px);max-height:80dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div style="font-size:18px;font-weight:700;color:var(--gold);">Угадать карту</div>
+            <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
+          </div>
+          <input class="input" id="guess-search" placeholder="Поиск карты..." value="${esc(query)}" style="margin-bottom:10px;" />
+          <div style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;" id="guess-list">
+            ${list
+              .map(
+                (c) => `
+              <div class="glass-card clickable" data-guess-id="${esc(c.id)}" style="margin:0;padding:10px 12px;display:flex;align-items:center;gap:12px;">
+                <img src="${cardImgUrl(c)}" style="width:40px;height:50px;object-fit:contain;" />
+                <span style="font-weight:600;">${esc(c.name)}</span>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById("guess-close").onclick = () => (overlayRoot.innerHTML = "");
+    document.getElementById("guess-backdrop").onclick = (e) => {
+      if (e.target.id === "guess-backdrop") overlayRoot.innerHTML = "";
+    };
+    const s = document.getElementById("guess-search");
+    s.oninput = (e) => {
+      query = e.target.value;
+      const pos = e.target.selectionStart;
+      draw();
+      const again = document.getElementById("guess-search");
+      if (again) {
+        again.focus();
+        again.setSelectionRange(pos, pos);
+      }
+    };
+    document.getElementById("guess-list").onclick = (e) => {
+      const row = e.target.closest("[data-guess-id]");
+      if (!row) return;
+      const cid = row.dataset.guessId;
+      overlayRoot.innerHTML = "";
+      onlineGuessCard(cid);
+    };
+  };
+  draw();
+}
+
+// ------------------------------------------------------------------
+// Render Views
+// ------------------------------------------------------------------
+
+function render() {
+  switch (state.route) {
+    case "home":
+      renderHome();
+      break;
+    case "pass_count":
+      renderPassCount();
+      break;
+    case "pass_names":
+      renderPassNames();
+      break;
+    case "pass_reveal":
+      renderPassReveal();
+      break;
+    case "pass_play":
+      renderPassPlay();
+      break;
+    case "pass_result":
+      renderPassResult();
+      break;
+    case "online_hub":
+      renderOnlineHub();
+      break;
+    case "online_room":
+      renderOnlineRoom();
+      break;
+    case "deck":
+      renderDeck();
+      break;
+    case "rules":
+      renderRules();
+      break;
+  }
+}
+
+function renderHome() {
+  stopPassTimer();
+  appEl.innerHTML = `
+    <div class="screen">
+      <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
+        <img src="icon.svg" style="width:44px;height:44px;border-radius:12px;" alt="" />
+        <span class="pill">CLASH ROYALE EDITION</span>
+      </div>
+      <h1 class="hero-title">ШПИОН</h1>
+      <p class="hero-sub">Вычислите шпиона среди игроков, описывая загаданного персонажа Clash Royale.</p>
+
+      <p class="eyebrow">Выберите режим</p>
+
+      <div class="glass-card gold clickable" id="btn-mode-pass">
+        <div class="mode-row">
+          <div class="mode-icon">📱</div>
+          <div style="flex:1;">
+            <div class="mode-title">На одном телефоне</div>
+            <div class="mode-desc">Передавайте смартфон по кругу • 3D-карта • 100% оффлайн</div>
+          </div>
+          <div style="color:var(--gold);font-size:20px;">›</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold clickable" id="btn-mode-online">
+        <div class="mode-row">
+          <div class="mode-icon">🌐</div>
+          <div style="flex:1;">
+            <div class="mode-title">Онлайн по коду</div>
+            <div class="mode-desc">Кроссплей iPhone ↔ Android • вход по 6-значному коду</div>
+          </div>
+          <div style="color:var(--gold);font-size:20px;">›</div>
+        </div>
+      </div>
+
+      <p class="eyebrow" style="margin-top:16px;">Справочник</p>
+      <div class="grid-2">
+        <div class="glass-card clickable" id="btn-deck" style="margin:0;">
+          <div style="font-size:22px;margin-bottom:10px;">🃏</div>
+          <div style="font-weight:700;">Колода</div>
+          <div style="font-size:13px;color:var(--text-sec);margin-top:2px;">${state.cards.length} карт</div>
+        </div>
+        <div class="glass-card clickable" id="btn-rules" style="margin:0;">
+          <div style="font-size:22px;margin-bottom:10px;">📖</div>
+          <div style="font-weight:700;">Правила</div>
+          <div style="font-size:13px;color:var(--text-sec);margin-top:2px;">Как играть</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btn-mode-pass").onclick = () => {
+    state.route = "pass_count";
+    render();
+  };
+  document.getElementById("btn-mode-online").onclick = () => {
+    state.onlineError = "";
+    state.route = "online_hub";
+    render();
+  };
+  document.getElementById("btn-deck").onclick = () => {
+    state.deckSearch = "";
+    state.route = "deck";
+    render();
+  };
+  document.getElementById("btn-rules").onclick = () => {
+    state.route = "rules";
+    render();
+  };
+}
+
+function renderPassCount() {
+  const maxS = maxSpiesFor(state.playerCount);
+  if (state.spyCount > maxS) state.spyCount = maxS;
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="back-home">←</button>
+        <div>
+          <div class="topbar-sub">Шаг 1 • Параметры игры</div>
+          <div class="topbar-title">На одном телефоне</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold" style="text-align:center;">
+        <div class="eyebrow">Количество игроков</div>
+        <div class="stepper">
+          <button class="stepper-btn" id="cnt-minus" ${state.playerCount <= 3 ? "disabled" : ""}>−</button>
+          <div class="stepper-val">${state.playerCount}</div>
+          <button class="stepper-btn" id="cnt-plus">+</button>
+        </div>
+        <div class="chips" style="justify-content:center;">
+          ${[3, 4, 5, 6, 7, 8, 10, 12]
+            .map((n) => `<button class="chip ${state.playerCount === n ? "active" : ""}" data-cnt="${n}">${n}</button>`)
+            .join("")}
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div style="font-weight:600;margin-bottom:10px;">Количество шпионов</div>
+        <div class="segmented">
+          ${[1, 2, 3]
+            .map(
+              (s) =>
+                `<button class="seg-btn ${state.spyCount === s ? "active" : ""}" data-spy="${s}" ${s > maxS ? "disabled" : ""}>${s}</button>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div style="font-weight:600;">⏱ Таймер раунда</div>
+          <div style="color:var(--gold);font-weight:700;font-size:13px;">${state.timerMinutes === 0 ? "Без таймера" : state.timerMinutes + " мин"}</div>
+        </div>
+        <div class="chips" style="margin-bottom:12px;">
+          ${[0, 3, 5, 8, 10, 15]
+            .map(
+              (m) =>
+                `<button class="chip ${state.timerMinutes === m && !state.customTimerText ? "active" : ""}" data-time="${m}">${m === 0 ? "Без таймера" : m + " мин"}</button>`
+            )
+            .join("")}
+        </div>
+        <input class="input" id="custom-timer" inputmode="numeric" placeholder="Или введите своё время в минутах (0 = без таймера)" value="${esc(state.customTimerText)}" />
+      </div>
+
+      <button class="btn-gold" id="btn-next-names" style="margin-top:8px;">Далее — имена игроков →</button>
+    </div>
+  `;
+
+  document.getElementById("back-home").onclick = () => {
+    state.route = "home";
+    render();
+  };
+  document.getElementById("cnt-minus").onclick = () => {
+    if (state.playerCount > 3) {
+      state.playerCount -= 1;
+      render();
+    }
+  };
+  document.getElementById("cnt-plus").onclick = () => {
+    if (state.playerCount < 30) {
+      state.playerCount += 1;
+      render();
+    }
+  };
+  appEl.querySelectorAll("[data-cnt]").forEach((btn) => {
+    btn.onclick = () => {
+      state.playerCount = Number(btn.dataset.cnt);
+      render();
+    };
+  });
+  appEl.querySelectorAll("[data-spy]").forEach((btn) => {
+    btn.onclick = () => {
+      state.spyCount = Number(btn.dataset.spy);
+      render();
+    };
+  });
+  appEl.querySelectorAll("[data-time]").forEach((btn) => {
+    btn.onclick = () => {
+      state.timerMinutes = Number(btn.dataset.time);
+      state.customTimerText = "";
+      render();
+    };
+  });
+  const ct = document.getElementById("custom-timer");
+  ct.oninput = (e) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
+    state.customTimerText = digits;
+    state.timerMinutes = digits ? Math.min(120, Number(digits)) : 0;
+    e.target.value = digits;
+  };
+  document.getElementById("btn-next-names").onclick = () => {
+    syncNameInputs(state.playerCount);
+    state.route = "pass_names";
+    render();
+  };
+}
+
+function renderPassNames() {
+  const filledCount = state.nameInputs.filter((s) => s.trim().length > 0).length;
+  const noneFilled = filledCount === 0;
+  const allFilled = filledCount === state.nameInputs.length;
+  const canStart = noneFilled || allFilled;
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="back-count">←</button>
+        <div>
+          <div class="topbar-sub">Шаг 2 • Имена (${state.playerCount} чел.)</div>
+          <div class="topbar-title">На одном телефоне</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold">
+        <div style="font-weight:600;margin-bottom:4px;">Введите имена игроков</div>
+        <div style="font-size:13px;color:var(--text-sec);margin-bottom:14px;">
+          Оставьте все поля пустыми для игры с именами «Игрок 1..${state.playerCount}» или заполните каждое поле.
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${state.nameInputs
+            .map(
+              (val, idx) =>
+                `<input class="input" data-name-idx="${idx}" placeholder="Игрок ${idx + 1}" value="${esc(val)}" />`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <button class="btn-gold" id="btn-start-pass" ${canStart ? "" : "disabled"}>
+        ${canStart ? "▶ Начать игру" : `Заполните все имена (${filledCount}/${state.nameInputs.length})`}
+      </button>
+
+      ${
+        filledCount > 0
+          ? `<button class="btn-outline crimson" id="btn-clear-names" style="margin-top:10px;">🗑 Очистить имена</button>`
+          : ""
+      }
+    </div>
+  `;
+
+  document.getElementById("back-count").onclick = () => {
+    state.route = "pass_count";
+    render();
+  };
+
+  appEl.querySelectorAll("[data-name-idx]").forEach((inp) => {
+    inp.oninput = (e) => {
+      const idx = Number(inp.dataset.nameIdx);
+      state.nameInputs[idx] = e.target.value;
+      const fc = state.nameInputs.filter((s) => s.trim().length > 0).length;
+      const ok = fc === 0 || fc === state.nameInputs.length;
+      const btn = document.getElementById("btn-start-pass");
+      if (btn) {
+        btn.disabled = !ok;
+        btn.textContent = ok ? "▶ Начать игру" : `Заполните все имена (${fc}/${state.nameInputs.length})`;
+      }
+      if ((fc > 0) !== Boolean(document.getElementById("btn-clear-names"))) {
+        const pos = e.target.selectionStart;
+        renderPassNames();
+        const again = appEl.querySelector(`[data-name-idx="${idx}"]`);
+        if (again) {
+          again.focus();
+          again.setSelectionRange(pos, pos);
+        }
+      }
+    };
+  });
+
+  const clearBtn = document.getElementById("btn-clear-names");
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      state.nameInputs = Array(state.playerCount).fill("");
+      saveCustomNames([]);
+      renderPassNames();
+    };
+  }
+
+  document.getElementById("btn-start-pass").onclick = () => {
+    const fc = state.nameInputs.filter((s) => s.trim().length > 0).length;
+    if (fc > 0 && fc < state.nameInputs.length) return;
+    const names =
+      fc === 0
+        ? Array.from({ length: state.playerCount }, (_, i) => `Игрок ${i + 1}`)
+        : state.nameInputs.map((s) => s.trim());
+    if (fc > 0) saveCustomNames(names);
+
+    state.passRound = createRoundData(names, state.spyCount);
+    state.cardFlipped = false;
+    state.remainingSec = state.timerMinutes * 60;
+    state.timerPaused = false;
+    state.route = "pass_reveal";
+    render();
+  };
+}
+
+function renderPassReveal() {
+  const r = state.passRound;
+  if (!r) return;
+  const p = r.players[r.currentIndex];
+  const isLast = r.currentIndex + 1 >= r.players.length;
+  const allies = p.isSpy ? r.players.filter((x) => x.isSpy && x.id !== p.id).map((x) => x.name) : [];
+
+  appEl.innerHTML = `
+    <div class="screen" style="align-items:center;">
+      <div class="topbar" style="width:100%;">
+        <button class="back-btn" id="back-names">←</button>
+        <div>
+          <div class="topbar-sub">Раздача карт</div>
+          <div class="topbar-title">Игрок ${r.currentIndex + 1} из ${r.players.length}</div>
+        </div>
+      </div>
+
+      <div class="flip-scene" id="flip-scene">
+        <div class="flip-card ${state.cardFlipped ? "flipped" : ""}" id="flip-card">
+          <div class="flip-face flip-front">
+            <span class="pill">СЕКРЕТНАЯ КАРТА</span>
+            <div style="width:86px;height:86px;border-radius:50%;margin:24px 0;background:rgba(232,200,114,0.12);border:1.5px solid rgba(212,175,55,0.5);display:grid;place-items:center;font-size:34px;">👁</div>
+            <div style="font-size:26px;font-weight:800;">${esc(p.name)}</div>
+            <div style="font-size:13px;color:var(--text-sec);margin-top:8px;line-height:1.4;">
+              Убедитесь, что никто не смотрит в экран,<br/>и нажмите на карту
+            </div>
+          </div>
+          <div class="flip-face flip-back ${p.isSpy ? "spy" : ""}">
+            <span class="pill ${p.isSpy ? "crimson" : ""}">${p.isSpy ? "ВЫ — ШПИОН" : "МИРНЫЙ ИГРОК"}</span>
+            ${
+              p.isSpy
+                ? `
+                <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
+                <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
+                <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}Вы не знаете карту. Маскируйтесь!
+                </div>
+              `
+                : `
+                <img class="card-art-large" src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="margin:14px 0 12px;" />
+                <div style="font-size:24px;font-weight:800;color:var(--gold);">${esc(r.card.name)}</div>
+                <div style="font-size:13px;color:var(--text-sec);margin-top:4px;">Вычислите шпиона, не называя карту</div>
+              `
+            }
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:auto;width:100%;padding-top:18px;">
+        <button class="btn-gold" id="btn-next-player" style="${state.cardFlipped ? "" : "display:none;"}">
+          ${isLast ? "Скрыть и начать раунд" : "Скрыть и передать дальше"}
+        </button>
+        <div id="pass-hint" style="text-align:center;color:var(--text-sec);font-size:14px;padding:12px 0;${state.cardFlipped ? "display:none;" : ""}">
+          Передайте телефон игроку <b>${esc(p.name)}</b>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("back-names").onclick = () => {
+    state.passRound = null;
+    state.route = "pass_names";
+    render();
+  };
+
+  document.getElementById("flip-scene").onclick = () => {
+    state.cardFlipped = !state.cardFlipped;
+    if (navigator.vibrate) navigator.vibrate(20);
+    document.getElementById("flip-card").classList.toggle("flipped", state.cardFlipped);
+    document.getElementById("btn-next-player").style.display = state.cardFlipped ? "inline-flex" : "none";
+    document.getElementById("pass-hint").style.display = state.cardFlipped ? "none" : "block";
+  };
+
+  document.getElementById("btn-next-player").onclick = () => {
+    state.cardFlipped = false;
+    if (isLast) {
+      state.route = "pass_play";
+      startPassTimer();
+    } else {
+      r.currentIndex += 1;
+    }
+    render();
+  };
+}
+
+function renderPassPlay() {
+  const r = state.passRound;
+  if (!r) return;
+  const spiesCount = r.players.filter((p) => p.isSpy).length;
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="back-setup">←</button>
+        <div>
+          <div class="topbar-sub">Обсуждение</div>
+          <div class="topbar-title">На одном телефоне</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold" style="text-align:center;padding:24px 18px;">
+        ${
+          state.timerMinutes > 0
+            ? `
+            <span class="pill ${state.remainingSec <= 60 ? "crimson" : ""}" id="live-timer-pill">
+              ${state.remainingSec === 0 ? "ВРЕМЯ ВЫШЛО!" : "ТАЙМЕР"}
+            </span>
+            <div class="timer-display ${state.remainingSec <= 60 ? "urgent" : ""}" id="live-timer-val">
+              ${formatMMSS(state.remainingSec)}
+            </div>
+            <button class="chip" id="btn-pause-timer" style="margin-bottom:18px;">
+              ${state.timerPaused ? "▶ Продолжить" : "⏸ Пауза"}
+            </button>
+          `
+            : `<span class="pill" style="margin-bottom:16px;">РАУНД ИДЁТ • БЕЗ ТАЙМЕРА</span>`
+        }
+        <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">Первым задаёт вопрос</div>
+        <div style="font-size:28px;font-weight:800;color:var(--gold);margin:6px 0 12px;">${esc(r.firstPlayerName)}</div>
+        <div style="font-size:13px;color:var(--text-sec);">Шпионов: ${spiesCount} • Игроков: ${r.players.length}</div>
+      </div>
+
+      <button class="btn-outline" id="btn-open-deck-overlay">🃏 Открыть колоду (${state.cards.length} карт)</button>
+
+      <div style="margin-top:auto;padding-top:20px;">
+        <button class="btn-gold" id="btn-reveal-round">👁 Раскрыть шпиона и карту</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("back-setup").onclick = () => {
+    stopPassTimer();
+    state.route = "pass_names";
+    render();
+  };
+  const pauseBtn = document.getElementById("btn-pause-timer");
+  if (pauseBtn) {
+    pauseBtn.onclick = () => {
+      state.timerPaused = !state.timerPaused;
+      renderPassPlay();
+    };
+  }
+  document.getElementById("btn-open-deck-overlay").onclick = () => openDeckOverlay();
+  document.getElementById("btn-reveal-round").onclick = () => {
+    stopPassTimer();
+    state.route = "pass_result";
+    render();
+  };
+}
+
+function renderPassResult() {
+  const r = state.passRound;
+  if (!r) return;
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="back-home-res">←</button>
+        <div>
+          <div class="topbar-sub">Итоги раунда</div>
+          <div class="topbar-title">На одном телефоне</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold" style="text-align:center;padding:20px;">
+        <span class="pill">ЗАГАДАННАЯ КАРТА</span>
+        <div style="margin:16px auto 12px;width:78%;max-width:280px;">
+          <img src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="width:100%;aspect-ratio:97/120;object-fit:fill;border-radius:18px;display:block;" />
+        </div>
+        <div style="font-size:26px;font-weight:800;color:var(--gold);">${esc(r.card.name)}</div>
+      </div>
+
+      <div class="glass-card">
+        <div style="font-weight:700;margin-bottom:10px;">Роли игроков</div>
+        ${r.players
+          .map(
+            (p) => `
+          <div class="row-between" style="padding:6px 0;">
+            <span style="font-weight:${p.isSpy ? "700" : "400"};">${esc(p.name)}</span>
+            <span class="pill ${p.isSpy ? "crimson" : ""}">${p.isSpy ? "ШПИОН" : "МИРНЫЙ"}</span>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+
+      <button class="btn-gold" id="btn-again">🔄 Новый раунд с теми же игроками</button>
+      <button class="btn-outline" id="btn-change-params" style="margin-top:10px;">Изменить параметры / игроков</button>
+    </div>
+  `;
+
+  document.getElementById("back-home-res").onclick = () => {
+    state.route = "home";
+    render();
+  };
+  document.getElementById("btn-again").onclick = () => {
+    state.passRound = createRoundData(r.players.map((p) => p.name), state.spyCount);
+    state.cardFlipped = false;
+    state.remainingSec = state.timerMinutes * 60;
+    state.timerPaused = false;
+    state.route = "pass_reveal";
+    render();
+  };
+  document.getElementById("btn-change-params").onclick = () => {
+    state.passRound = null;
+    state.route = "pass_count";
+    render();
+  };
+}
+
+function renderOnlineHub() {
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="back-home">←</button>
+        <div>
+          <div class="topbar-sub">Кроссплей iPhone ↔ Android</div>
+          <div class="topbar-title">Онлайн по коду</div>
+        </div>
+      </div>
+
+      ${state.onlineError ? `<div class="error-box">${esc(state.onlineError)}</div>` : ""}
+
+      <div class="glass-card gold">
+        <div style="font-weight:600;margin-bottom:10px;">Ваше имя</div>
+        <input class="input" id="online-name" placeholder="Например: Артём" value="${esc(state.onlineName)}" />
+        <button class="btn-gold" id="btn-create-room" style="margin-top:14px;" ${state.onlineLoading || !state.onlineName.trim() ? "disabled" : ""}>
+          ${state.onlineLoading ? "Подключение..." : "＋ Создать комнату"}
+        </button>
+      </div>
+
+      <div class="glass-card gold">
+        <div style="font-weight:600;margin-bottom:4px;">Войти по коду комнаты</div>
+        <div style="font-size:13px;color:var(--text-sec);margin-bottom:12px;">Введите 6-значный код от друга (работает с Android и iPhone).</div>
+        <input class="input code-input" id="online-code" maxlength="8" placeholder="K7M9PX" value="${esc(state.joinCode)}" />
+        <button class="btn-outline" id="btn-join-room" style="margin-top:12px;" ${state.onlineLoading || !state.onlineName.trim() || state.joinCode.trim().length < 4 ? "disabled" : ""}>
+          Войти в комнату
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("back-home").onclick = () => {
+    state.route = "home";
+    render();
+  };
+  const nameInp = document.getElementById("online-name");
+  const codeInp = document.getElementById("online-code");
+  const updateBtns = () => {
+    const hasName = state.onlineName.trim().length > 0;
+    const hasCode = state.joinCode.trim().length >= 4;
+    document.getElementById("btn-create-room").disabled = state.onlineLoading || !hasName;
+    document.getElementById("btn-join-room").disabled = state.onlineLoading || !hasName || !hasCode;
+  };
+  nameInp.oninput = (e) => {
+    state.onlineName = e.target.value;
+    updateBtns();
+  };
+  codeInp.oninput = (e) => {
+    state.joinCode = e.target.value.toUpperCase();
+    e.target.value = state.joinCode;
+    updateBtns();
+  };
+  document.getElementById("btn-create-room").onclick = () => onlineCreateRoom();
+  document.getElementById("btn-join-room").onclick = () => onlineJoinRoom();
+}
+
+function renderOnlineRoom() {
+  const r = state.onlineRoom;
+  if (!r) return;
+  const players = getOnlinePlayers(r);
+  const isHost = r.hostId === state.myPlayerId;
+  const isSpy = (r.spyIds || []).includes(state.myPlayerId);
+
+  let bodyHtml = "";
+  if (r.phase === "LOBBY") {
+    const maxS = maxSpiesFor(Math.max(players.length, 3));
+    bodyHtml = `
+      <div class="glass-card gold clickable" id="copy-code-card" style="text-align:center;">
+        <div class="eyebrow">Код комнаты</div>
+        <div class="code-banner">${esc(r.code)}</div>
+        <div style="font-size:13px;color:${state.copiedCode ? "var(--emerald)" : "var(--gold)"};">
+          ${state.copiedCode ? "✓ Код скопирован!" : "📋 Нажмите, чтобы скопировать код"}
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div style="font-weight:700;margin-bottom:10px;">Игроки (${players.length})</div>
+        ${players
+          .map(
+            (p, i) => `
+          <div class="row-between" style="padding:6px 0;">
+            <span>${i + 1}. ${esc(p.name)}</span>
+            ${p.isHost ? `<span class="pill">ХОСТ</span>` : ""}
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+
+      ${
+        isHost
+          ? `
+          <div class="glass-card">
+            <div style="font-weight:600;margin-bottom:10px;">Количество шпионов</div>
+            <div class="segmented">
+              ${[1, 2, 3]
+                .map(
+                  (s) =>
+                    `<button class="seg-btn ${r.spyCount === s ? "active" : ""}" data-ospy="${s}" ${s > maxS ? "disabled" : ""}>${s}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+          <button class="btn-gold" id="btn-online-start" ${players.length < 3 ? "disabled" : ""}>
+            ${players.length < 3 ? `Ожидание игроков (${players.length}/3)` : "▶ Начать раунд"}
+          </button>
+        `
+          : `<div class="glass-card" style="text-align:center;color:var(--text-sec);">Ожидаем, пока организатор начнёт раунд...</div>`
+      }
+    `;
+  } else if (r.phase === "PLAYING") {
+    const card = isSpy ? null : findCardById(r.cardId);
+    const allies = isSpy
+      ? players.filter((p) => (r.spyIds || []).includes(p.id) && p.id !== state.myPlayerId).map((p) => p.name)
+      : [];
+    bodyHtml = `
+      <div style="text-align:center;margin-bottom:14px;">
+        <span class="pill">ПЕРВЫМ ХОДИТ: ${esc(r.firstPlayerName)}</span>
+      </div>
+      <div class="flip-scene" id="online-flip-scene">
+        <div class="flip-card ${state.onlineCardFlipped ? "flipped" : ""}" id="online-flip-card">
+          <div class="flip-face flip-front">
+            <span class="pill">СЕКРЕТНАЯ КАРТА</span>
+            <div style="width:86px;height:86px;border-radius:50%;margin:24px 0;background:rgba(232,200,114,0.12);border:1.5px solid rgba(212,175,55,0.5);display:grid;place-items:center;font-size:34px;">👁</div>
+            <div style="font-size:22px;font-weight:700;">Нажмите, чтобы открыть</div>
+            <div style="font-size:13px;color:var(--text-sec);margin-top:8px;">Повторное нажатие скроет карту</div>
+          </div>
+          <div class="flip-face flip-back ${isSpy ? "spy" : ""}">
+            <span class="pill ${isSpy ? "crimson" : ""}">${isSpy ? "ВЫ — ШПИОН" : "МИРНЫЙ ИГРОК"}</span>
+            ${
+              isSpy
+                ? `
+                <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
+                <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
+                <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}Слушайте подсказки и угадайте карту!
+                </div>
+              `
+                : `
+                ${card ? `<img class="card-art-large" src="${cardImgUrl(card)}" alt="${esc(card.name)}" style="margin:14px 0 12px;" />` : ""}
+                <div style="font-size:24px;font-weight:800;color:var(--gold);">${esc(r.cardName)}</div>
+              `
+            }
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-gold" id="btn-online-vote" style="margin-top:18px;">🗳 Начать голосование</button>
+      ${isSpy ? `<button class="btn-outline crimson" id="btn-online-guess" style="margin-top:10px;">🎯 Угадать карту (Шпион)</button>` : ""}
+      <button class="btn-outline" id="btn-online-deck" style="margin-top:10px;">🃏 Открыть колоду</button>
+      ${isHost ? `<button class="btn-outline" id="btn-online-reveal" style="margin-top:10px;">👁 Завершить и раскрыть карты</button>` : ""}
+    `;
+  } else if (r.phase === "VOTING") {
+    const votes = r.votes || {};
+    const votedCount = Object.keys(votes).length;
+    const alreadyVoted = Boolean(votes[state.myPlayerId]);
+    bodyHtml = `
+      <div style="text-align:center;margin-bottom:14px;">
+        <span class="pill">ГОЛОСОВАНИЕ (${votedCount}/${players.length})</span>
+        <div style="font-size:16px;font-weight:600;margin-top:12px;">
+          ${alreadyVoted ? "Ваш голос учтён. Ожидаем остальных..." : "Выберите подозреваемого:"}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${players
+          .filter((p) => p.id !== state.myPlayerId)
+          .map(
+            (p) =>
+              `<button class="btn-outline" data-vote-id="${esc(p.id)}" ${alreadyVoted ? "disabled" : ""}>${esc(p.name)}</button>`
+          )
+          .join("")}
+      </div>
+      ${isHost ? `<button class="btn-gold" id="btn-online-end-vote" style="margin-top:18px;">Подвести итоги сейчас</button>` : ""}
+    `;
+  } else if (r.phase === "FINISHED") {
+    const card = findCardById(r.cardId);
+    const pillClass = r.winner === "civilians" ? "emerald" : r.winner === "spies" ? "crimson" : "";
+    const banner =
+      r.winner === "civilians" ? "ПОБЕДА МИРНЫХ" : r.winner === "spies" ? "ПОБЕДА ШПИОНОВ" : "РАУНД ЗАВЕРШЁН";
+    const spyNames = players.filter((p) => (r.spyIds || []).includes(p.id)).map((p) => p.name);
+    bodyHtml = `
+      <div class="glass-card gold" style="text-align:center;padding:20px;">
+        <span class="pill ${pillClass}">${banner}</span>
+        <div style="margin:12px 0;font-size:15px;">${esc(r.reason)}</div>
+        ${
+          card
+            ? `<div style="margin:14px auto 12px;width:78%;max-width:280px;"><img src="${cardImgUrl(card)}" style="width:100%;aspect-ratio:97/120;object-fit:fill;border-radius:18px;display:block;" /></div>`
+            : ""
+        }
+        <div style="font-size:26px;font-weight:800;color:var(--gold);">${esc(r.cardName)}</div>
+        ${spyNames.length ? `<div style="color:var(--crimson);font-weight:700;margin-top:8px;">Шпион(ы): ${esc(spyNames.join(", "))}</div>` : ""}
+      </div>
+      ${
+        isHost
+          ? `
+          <button class="btn-gold" id="btn-online-restart">🔄 Новый раунд</button>
+          <button class="btn-outline" id="btn-online-lobby" style="margin-top:10px;">Вернуться в лобби</button>
+        `
+          : `<div style="text-align:center;color:var(--text-sec);margin-top:12px;">Ожидаем решения организатора...</div>`
+      }
+    `;
+  }
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="online-leave">←</button>
+        <div>
+          <div class="topbar-sub">${esc(r.roomName)}</div>
+          <div class="topbar-title">Код: ${esc(r.code)}</div>
+        </div>
+      </div>
+      ${bodyHtml}
+    </div>
+  `;
+
+  document.getElementById("online-leave").onclick = () => onlineLeaveRoom();
+
+  const copyCard = document.getElementById("copy-code-card");
+  if (copyCard) {
+    copyCard.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(r.code);
+      } catch {}
+      state.copiedCode = true;
+      renderOnlineRoom();
+    };
+  }
+  appEl.querySelectorAll("[data-ospy]").forEach((btn) => {
+    btn.onclick = () => onlineSetSpies(Number(btn.dataset.ospy));
+  });
+  const startBtn = document.getElementById("btn-online-start");
+  if (startBtn) startBtn.onclick = () => onlineStartRound();
+
+  const flipScene = document.getElementById("online-flip-scene");
+  if (flipScene) {
+    flipScene.onclick = () => {
+      state.onlineCardFlipped = !state.onlineCardFlipped;
+      if (navigator.vibrate) navigator.vibrate(20);
+      document.getElementById("online-flip-card").classList.toggle("flipped", state.onlineCardFlipped);
+    };
+  }
+  const voteBtn = document.getElementById("btn-online-vote");
+  if (voteBtn) voteBtn.onclick = () => onlineStartVoting();
+
+  const guessBtn = document.getElementById("btn-online-guess");
+  if (guessBtn) guessBtn.onclick = () => openSpyGuessModal();
+
+  const deckBtn = document.getElementById("btn-online-deck");
+  if (deckBtn) deckBtn.onclick = () => openDeckOverlay();
+
+  const revealBtn = document.getElementById("btn-online-reveal");
+  if (revealBtn) revealBtn.onclick = () => onlineRevealAll();
+
+  appEl.querySelectorAll("[data-vote-id]").forEach((btn) => {
+    btn.onclick = () => onlineCastVote(btn.dataset.voteId);
+  });
+  const endVoteBtn = document.getElementById("btn-online-end-vote");
+  if (endVoteBtn) endVoteBtn.onclick = () => onlineFinalizeVoting();
+
+  const restartBtn = document.getElementById("btn-online-restart");
+  if (restartBtn) restartBtn.onclick = () => onlineStartRound();
+
+  const lobbyBtn = document.getElementById("btn-online-lobby");
+  if (lobbyBtn) lobbyBtn.onclick = () => onlineBackToLobby();
+}
+
+function renderDeck() {
+  const q = state.deckSearch.trim().toLowerCase();
+  const list = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : state.cards;
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="deck-back">←</button>
+        <div>
+          <div class="topbar-sub">${list.length} из ${state.cards.length} карт</div>
+          <div class="topbar-title">Колода Clash Royale</div>
+        </div>
+      </div>
+      <input class="input" id="deck-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
+      <div class="deck-grid" id="deck-grid">
+        ${list
+          .map(
+            (c) => `
+          <div class="deck-item" data-card-id="${esc(c.id)}">
+            <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+            <span>${esc(c.name)}</span>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+
+  document.getElementById("deck-back").onclick = () => {
+    state.route = "home";
+    render();
+  };
+  const s = document.getElementById("deck-search");
+  s.oninput = (e) => {
+    state.deckSearch = e.target.value;
+    const pos = e.target.selectionStart;
+    renderDeck();
+    const again = document.getElementById("deck-search");
+    if (again) {
+      again.focus();
+      again.setSelectionRange(pos, pos);
+    }
+  };
+  document.getElementById("deck-grid").onclick = (e) => {
+    const item = e.target.closest(".deck-item");
+    if (!item) return;
+    const card = findCardById(item.dataset.cardId);
+    if (card) showCardPreviewModal(card);
+  };
+}
+
+function renderRules() {
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="rules-back">←</button>
+        <div>
+          <div class="topbar-sub">Шпион: Clash Royale</div>
+          <div class="topbar-title">Правила игры</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold">
+        <div class="eyebrow">Шаг 01</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Раздача карт</div>
+        <div style="color:var(--text-sec);line-height:1.45;">Все мирные игроки получают фото одного и того же персонажа Clash Royale. Шпион карту не знает.</div>
+      </div>
+      <div class="glass-card gold">
+        <div class="eyebrow">Шаг 02</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Вопросы и подсказки</div>
+        <div style="color:var(--text-sec);line-height:1.45;">Задавайте вопросы о персонаже (эликсир, редкость, воздух/земля, контр-карты). Называть карту напрямую нельзя!</div>
+      </div>
+      <div class="glass-card gold">
+        <div class="eyebrow">Шаг 03</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Победа мирных</div>
+        <div style="color:var(--text-sec);line-height:1.45;">Вычислите шпиона и проголосуйте против него.</div>
+      </div>
+      <div class="glass-card gold">
+        <div class="eyebrow">Шаг 04</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:6px;">Победа шпиона</div>
+        <div style="color:var(--text-sec);line-height:1.45;">Не выдайте себя на голосовании или в любой момент рискните и назовите точную карту Clash Royale.</div>
+      </div>
+    </div>
+  `;
+  document.getElementById("rules-back").onclick = () => {
+    state.route = "home";
+    render();
+  };
+}
+
+async function init() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  try {
+    const res = await fetch("assets/cards.json");
+    state.cards = await res.json();
+  } catch {
+    state.cards = [];
+  }
+  render();
+}
+
+init();
