@@ -40,6 +40,20 @@ const CATEGORIES = {
       { id: "rarity", label: "Редкость" },
     ],
   },
+  hearthstone: {
+    id: "hearthstone",
+    title: "Hearthstone",
+    icon: "assets/cat_hearthstone.png",
+    deckTitle: "Галерея Hearthstone",
+    deckShort: "Карты",
+    itemWord: "карт",
+    searchPlaceholder: "Поиск карты...",
+    hasElixir: false,
+    isSquare: false,
+    isHearthstone: true,
+    folder: "hs_cards",
+    sortModes: [],
+  },
 };
 
 function loadVibrationPref() {
@@ -66,8 +80,10 @@ const state = {
   cardsByCat: {
     clash_royale: [],
     brawl_stars: [],
+    hearthstone: [],
   },
   category: "clash_royale",
+  hsFilter: { types: new Set(), rarities: new Set(), sets: new Set(), classes: new Set() },
   vibrationEnabled: loadVibrationPref(),
   route: "start", // start | categories | settings | home | pass_count | pass_names | pass_reveal | pass_play | pass_result | online_hub | online_room | deck | rules
   // Pass & Play
@@ -108,11 +124,34 @@ function activeCards() {
   return state.cardsByCat[state.category] || [];
 }
 
-function getSortedDeckCards(searchText, sortMode) {
+function resetHsFilter(f = state.hsFilter) {
+  f.types.clear();
+  f.rarities.clear();
+  f.sets.clear();
+  f.classes.clear();
+}
+
+function isHsFilterEmpty(f = state.hsFilter) {
+  return f.types.size === 0 && f.rarities.size === 0 && f.sets.size === 0 && f.classes.size === 0;
+}
+
+function matchesHsFilter(card, f = state.hsFilter) {
+  if (f.types.size > 0 && !f.types.has(card.typeLabel)) return false;
+  if (f.rarities.size > 0 && !f.rarities.has(card.rarityLabel)) return false;
+  if (f.sets.size > 0 && !f.sets.has(card.hsSet)) return false;
+  if (f.classes.size > 0 && !(card.hsClasses || []).some((cl) => f.classes.has(cl))) return false;
+  return true;
+}
+
+function getSortedDeckCards(searchText, sortMode, hsFilterObj = state.hsFilter) {
   const cat = currentCat();
   const q = (searchText || "").trim().toLowerCase();
   const list = activeCards();
-  const base = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : [...list];
+  let base = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : [...list];
+  if (cat.isHearthstone) {
+    base = base.filter((c) => matchesHsFilter(c, hsFilterObj));
+    return base.sort((a, b) => (a.elixir ?? 0) - (b.elixir ?? 0) || a.name.localeCompare(b.name, "ru"));
+  }
   if (sortMode === "elixir" && cat.hasElixir) {
     return base.sort(
       (a, b) =>
@@ -149,13 +188,13 @@ function getSortedDeckCards(searchText, sortMode) {
 
 function rarityHexCss(rarity, catId = state.category) {
   switch (rarity) {
-    case "common": return "#8fa8b8";
+    case "common": return catId === "hearthstone" ? "#cfd8dc" : "#8fa8b8";
     case "starter": return "#90caf9";
-    case "rare": return catId === "brawl_stars" ? "#5ce65c" : "#ff9800";
+    case "rare": return catId === "brawl_stars" ? "#5ce65c" : catId === "hearthstone" ? "#42a5f5" : "#ff9800";
     case "super_rare": return "#42a5f5";
     case "epic": return "#ba68c8";
     case "mythic": return "#ff5252";
-    case "legendary": return catId === "brawl_stars" ? "#ffd54f" : "#26c6da";
+    case "legendary": return catId === "brawl_stars" ? "#ffd54f" : catId === "hearthstone" ? "#ff9800" : "#26c6da";
     case "ultra_legendary": return "#ff80ab";
     case "champion": return "#ffd54f";
     default: return "#e8c872";
@@ -256,6 +295,9 @@ function esc(str) {
 }
 
 function cardImgUrl(card) {
+  if (card.imageUrl && (card._folder === "hs_cards" || currentCat().isHearthstone)) {
+    return card.imageUrl;
+  }
   const folder = card._folder || currentCat().folder;
   return `assets/${folder}/${encodeURIComponent(card.file)}`;
 }
@@ -269,6 +311,7 @@ function findCardById(id) {
     activeCards().find((c) => c.id === id) ||
     state.cardsByCat.clash_royale.find((c) => c.id === id) ||
     state.cardsByCat.brawl_stars.find((c) => c.id === id) ||
+    state.cardsByCat.hearthstone.find((c) => c.id === id) ||
     null
   );
 }
@@ -786,6 +829,93 @@ function showExitConfirmModal(onConfirm) {
   };
 }
 
+function renderHsFilterBarHtml(f, barId) {
+  const allActive = isHsFilterEmpty(f);
+  const groups = [
+    ["types", "Тип"],
+    ["rarities", "Редкость"],
+    ["sets", "Набор"],
+    ["classes", "Класс"],
+  ];
+  return `
+    <div class="segmented seg-5" style="margin-top:10px;" id="${barId}">
+      <button class="seg-btn ${allActive ? "active" : ""}" data-hsf="all">Все</button>
+      ${groups
+        .map(([k, lbl]) => {
+          const cnt = f[k].size;
+          return `<button class="seg-btn ${cnt > 0 ? "active" : ""}" data-hsf="${k}">${cnt > 0 ? `${lbl} (${cnt})` : lbl}</button>`;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function openHsFilterModal(groupKey, f, onApplied) {
+  const cards = activeCards();
+  const titles = { types: "Тип", rarities: "Редкость", sets: "Набор", classes: "Класс" };
+  let options = [];
+  if (groupKey === "types") {
+    options = [...new Set(cards.map((c) => c.typeLabel).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
+  } else if (groupKey === "rarities") {
+    const map = new Map();
+    cards.forEach((c) => { if (c.rarityLabel && !map.has(c.rarityLabel)) map.set(c.rarityLabel, c.rarityRank ?? 0); });
+    options = [...map.entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]);
+  } else if (groupKey === "sets") {
+    options = [...new Set(cards.map((c) => c.hsSet).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
+  } else if (groupKey === "classes") {
+    options = [...new Set(cards.flatMap((c) => c.hsClasses || []).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru"));
+  }
+
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+  const draw = () => {
+    const sel = f[groupKey];
+    modal.innerHTML = `
+      <div class="glass-card gold" style="width:min(90vw,380px);max-height:80dvh;display:flex;flex-direction:column;margin:0;padding:18px;">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div style="font-size:18px;font-weight:800;color:var(--gold);">Фильтр: ${titles[groupKey]}</div>
+          ${sel.size > 0 ? `<button id="hsf-clear" style="background:none;border:none;color:var(--crimson);font-weight:700;cursor:pointer;">Сбросить</button>` : ""}
+        </div>
+        <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;flex:1;margin-bottom:12px;">
+          ${options
+            .map((opt) => {
+              const checked = sel.has(opt);
+              return `
+                <div class="hs-check-row ${checked ? "checked" : ""}" data-opt="${esc(opt)}">
+                  <span style="width:18px;text-align:center;">${checked ? "☑" : "☐"}</span>
+                  <span>${esc(opt)}</span>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+        <button class="btn-gold" id="hsf-done" style="height:48px;">Готово</button>
+      </div>
+    `;
+    const clr = modal.querySelector("#hsf-clear");
+    if (clr) {
+      clr.onclick = () => {
+        sel.clear();
+        draw();
+        onApplied();
+      };
+    }
+    modal.querySelectorAll("[data-opt]").forEach((row) => {
+      row.onclick = () => {
+        const val = row.dataset.opt;
+        if (sel.has(val)) sel.delete(val);
+        else sel.add(val);
+        draw();
+        onApplied();
+      };
+    });
+    modal.querySelector("#hsf-done").onclick = () => modal.remove();
+  };
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  overlayRoot.appendChild(modal);
+  draw();
+}
+
 function renderSortButtonsHtml(sortModes, activeMode, dataAttr) {
   const segClass = sortModes.length === 4 ? "segmented seg-4" : "segmented";
   return `
@@ -883,6 +1013,13 @@ function showCardPreviewModal(card, appendToOverlay = false) {
             .join("")}
         </div>
       `;
+    } else if (cat.isHearthstone) {
+      topTabsHtml = `
+        <div class="variant-tabs">
+          <button class="variant-tab ${brawlerTab === 0 ? "active-base" : ""}" style="${brawlerTab === 0 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="0">Карта</button>
+          <button class="variant-tab ${brawlerTab === 1 ? "active-base" : ""}" style="${brawlerTab === 1 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="1">Описание</button>
+        </div>
+      `;
     } else if (abilities.length > 0 || skins.length > 0) {
       topTabsHtml = `
         <div class="variant-tabs">
@@ -894,7 +1031,36 @@ function showCardPreviewModal(card, appendToOverlay = false) {
     }
 
     let bodyHtml = "";
-    if (abilities.length > 0 && brawlerTab === 1) {
+    if (cat.isHearthstone && brawlerTab === 1) {
+      const metaRows = [
+        ["Тип", card.typeLabel],
+        ["Редкость", card.rarityLabel],
+        ["Набор", card.hsSet],
+        ["Класс", card.hsClassLabel],
+        ["Изготовление", card.hsCraftCost],
+        ["Распыление", card.hsDisenchant],
+        ["Статус", card.hsCollectible],
+      ].filter(([, v]) => Boolean(v));
+      bodyHtml = `
+        <div style="font-size:20px;font-weight:800;color:${rarityHex};">${esc(card.name)}</div>
+        <div class="abilities-list">
+          ${card.hsDescription ? `<div class="hs-desc-box" style="border-color:${rarityHex}55;">${esc(card.hsDescription)}</div>` : ""}
+          ${metaRows
+            .map(
+              ([k, val]) => `
+            <div class="hs-meta-row">
+              <span style="color:var(--text-muted);">${k}</span>
+              <span style="color:${rarityHex};font-weight:700;text-align:right;">${esc(val)}</span>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+        <div class="preview-close-trigger" style="font-size:13px;font-weight:700;color:var(--text-sec);margin-top:12px;cursor:pointer;">
+          Закрыть
+        </div>
+      `;
+    } else if (abilities.length > 0 && brawlerTab === 1) {
       bodyHtml = `
           <div style="font-size:20px;font-weight:800;color:${rarityHex};">${esc(card.name)}</div>
           <div class="abilities-list">
@@ -1268,6 +1434,17 @@ function renderCategories() {
           <div style="color:var(--gold);font-size:22px;">›</div>
         </div>
       </div>
+
+      <div class="glass-card gold clickable" id="cat-hs">
+        <div class="mode-row">
+          <img src="assets/cat_hearthstone.png" alt="Hearthstone" class="cat-icon" />
+          <div style="flex:1;">
+            <div class="mode-title" style="font-size:19px;">Hearthstone</div>
+            <div class="mode-desc">${state.cardsByCat.hearthstone.length} карт • Классы, наборы и фильтры</div>
+          </div>
+          <div style="color:var(--gold);font-size:22px;">›</div>
+        </div>
+      </div>
     </div>
   `;
 
@@ -1284,6 +1461,12 @@ function renderCategories() {
   document.getElementById("cat-brawl").onclick = () => {
     state.category = "brawl_stars";
     state.deckSort = "name";
+    state.route = "home";
+    render();
+  };
+  document.getElementById("cat-hs").onclick = () => {
+    state.category = "hearthstone";
+    resetHsFilter();
     state.route = "home";
     render();
   };
@@ -2293,8 +2476,8 @@ function renderOnlineRoom() {
 function renderDeck() {
   const cat = currentCat();
   const total = activeCards().length;
-  if (!cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
-  const list = getSortedDeckCards(state.deckSearch, state.deckSort);
+  if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
+  const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter);
 
   appEl.innerHTML = `
     <div class="screen">
@@ -2306,7 +2489,12 @@ function renderDeck() {
         </div>
       </div>
       <input class="input" id="deck-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
-      ${renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")}
+      ${cat.isHearthstone ? renderHsFilterBarHtml(state.hsFilter, "hsf-deck-bar") : renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")}
+      ${
+        list.length === 0
+          ? `<div id="deck-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
+          : ""
+      }
       <div class="deck-grid" id="deck-grid">
         ${list
           .map((c, idx) => {
@@ -2331,8 +2519,20 @@ function renderDeck() {
   const gridEl = document.getElementById("deck-grid");
   const countEl = document.getElementById("deck-count");
   const applyDeckUpdate = () => {
-    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
+    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter);
     if (countEl) countEl.textContent = `${sorted.length} из ${total} ${cat.itemWord}`;
+    if (cat.isHearthstone) {
+      const existingEmpty = document.getElementById("deck-empty");
+      if (sorted.length === 0 && !existingEmpty) {
+        const div = document.createElement("div");
+        div.id = "deck-empty";
+        div.style.cssText = "text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;";
+        div.textContent = "Нет карт по вашим фильтрам";
+        gridEl.parentElement.insertBefore(div, gridEl);
+      } else if (sorted.length > 0 && existingEmpty) {
+        existingEmpty.remove();
+      }
+    }
     flipReorderDeckGrid(gridEl, sorted, state.deckSort);
   };
 
@@ -2341,15 +2541,30 @@ function renderDeck() {
     applyDeckUpdate();
   };
 
-  document.getElementById("dsort-bar").onclick = (e) => {
-    const btn = e.target.closest("[data-dsort]");
-    if (!btn) return;
-    state.deckSort = btn.dataset.dsort;
-    document.querySelectorAll("#dsort-bar .seg-btn").forEach((b) =>
-      b.classList.toggle("active", b.dataset.dsort === state.deckSort)
-    );
-    applyDeckUpdate();
-  };
+  if (cat.isHearthstone) {
+    const bar = document.getElementById("hsf-deck-bar");
+    bar.onclick = (e) => {
+      const btn = e.target.closest("[data-hsf]");
+      if (!btn) return;
+      const g = btn.dataset.hsf;
+      if (g === "all") {
+        resetHsFilter();
+        renderDeck();
+      } else {
+        openHsFilterModal(g, state.hsFilter, () => renderDeck());
+      }
+    };
+  } else {
+    document.getElementById("dsort-bar").onclick = (e) => {
+      const btn = e.target.closest("[data-dsort]");
+      if (!btn) return;
+      state.deckSort = btn.dataset.dsort;
+      document.querySelectorAll("#dsort-bar .seg-btn").forEach((b) =>
+        b.classList.toggle("active", b.dataset.dsort === state.deckSort)
+      );
+      applyDeckUpdate();
+    };
+  }
 
   gridEl.onclick = (e) => {
     const item = e.target.closest(".deck-item");
@@ -2362,7 +2577,31 @@ function renderDeck() {
 function renderRules() {
   const cat = currentCat();
   const isBrawl = cat.id === "brawl_stars";
-  const blocks = isBrawl
+  const isHs = cat.id === "hearthstone";
+  const blocks = isHs
+    ? [
+        [
+          "Шаг 01",
+          "Раздача карт Hearthstone",
+          "Все мирные игроки получают одну и ту же карту Hearthstone. Шпион карту не знает и должен скрывать это.",
+        ],
+        [
+          "Шаг 02",
+          "Вопросы и намёки",
+          "Игроки по очереди задают вопросы о карте: класс (Маг, Воин, Общая и т. д.), тип (существо, заклинание, оружие, область или герой), стоимость маны, редкость, набор или механика (Боевой клич, Предсмертный хрип, Провокация). Называть карту напрямую нельзя!",
+        ],
+        [
+          "Шаг 03",
+          "Победа мирных",
+          "Вычислите шпиона по неточным ответам и проголосуйте против него.",
+        ],
+        [
+          "Шаг 04",
+          "Победа шпиона",
+          "Не выдайте себя на голосовании ИЛИ в любой момент рискните и выберите точную загаданную карту Hearthstone с помощью фильтров.",
+        ],
+      ]
+    : isBrawl
     ? [
         [
           "Шаг 01",
@@ -2442,17 +2681,21 @@ async function init() {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
   try {
-    const [crRes, bsRes] = await Promise.all([
+    const [crRes, bsRes, hsRes] = await Promise.all([
       fetch("assets/cards.json"),
       fetch("assets/brawlers.json"),
+      fetch("assets/hearthstone.json"),
     ]);
     const cr = await crRes.json();
     const bs = await bsRes.json();
+    const hs = await hsRes.json();
     state.cardsByCat.clash_royale = cr.map((c) => ({ ...c, _folder: "cards" }));
     state.cardsByCat.brawl_stars = bs.map((c) => ({ ...c, _folder: "brawlers" }));
+    state.cardsByCat.hearthstone = hs.map((c) => ({ ...c, _folder: "hs_cards" }));
   } catch {
     state.cardsByCat.clash_royale = [];
     state.cardsByCat.brawl_stars = [];
+    state.cardsByCat.hearthstone = [];
   }
   render();
 }
