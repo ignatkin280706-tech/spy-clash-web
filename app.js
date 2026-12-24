@@ -842,9 +842,10 @@ function showCardPreviewModal(card, appendToOverlay = false) {
   const cat = currentCat();
   const variants = Array.isArray(card.variants) ? card.variants : [];
   const abilities = Array.isArray(card.abilities) ? card.abilities : [];
+  const skins = Array.isArray(card.skins) ? card.skins : [];
   const hasVoices = Array.isArray(card.voiceUrls) && card.voiceUrls.length > 0;
   let activeIdx = -1; // Clash Royale: -1 = Обычная, 0..n = Эво/Герой
-  let brawlerTab = 0; // Brawl Stars: 0 = Боец, 1 = Способности
+  let brawlerTab = 0; // Brawl Stars: 0 = Боец, 1 = Способности, 2 = Скины
 
   if (hasVoices) playRandomBrawlerVoice(card);
 
@@ -882,18 +883,19 @@ function showCardPreviewModal(card, appendToOverlay = false) {
             .join("")}
         </div>
       `;
-    } else if (abilities.length > 0) {
+    } else if (abilities.length > 0 || skins.length > 0) {
       topTabsHtml = `
         <div class="variant-tabs">
           <button class="variant-tab ${brawlerTab === 0 ? "active-base" : ""}" style="${brawlerTab === 0 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="0">Боец</button>
-          <button class="variant-tab ${brawlerTab === 1 ? "active-base" : ""}" style="${brawlerTab === 1 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="1">Способности</button>
+          ${abilities.length > 0 ? `<button class="variant-tab ${brawlerTab === 1 ? "active-base" : ""}" style="${brawlerTab === 1 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="1">Способности</button>` : ""}
+          ${skins.length > 0 ? `<button class="variant-tab ${brawlerTab === 2 ? "active-base" : ""}" style="${brawlerTab === 2 ? `background:${rarityHex};color:#050507;` : ""}" data-btab="2">Скины</button>` : ""}
         </div>
       `;
     }
 
-    const bodyHtml =
-      abilities.length > 0 && brawlerTab === 1
-        ? `
+    let bodyHtml = "";
+    if (abilities.length > 0 && brawlerTab === 1) {
+      bodyHtml = `
           <div style="font-size:20px;font-weight:800;color:${rarityHex};">${esc(card.name)}</div>
           <div class="abilities-list">
             ${abilities
@@ -914,8 +916,31 @@ function showCardPreviewModal(card, appendToOverlay = false) {
           <div class="preview-close-trigger" style="font-size:13px;font-weight:700;color:var(--text-sec);margin-top:12px;cursor:pointer;">
             Закрыть
           </div>
-        `
-        : `
+        `;
+    } else if (skins.length > 0 && brawlerTab === 2) {
+      bodyHtml = `
+          <div style="font-size:19px;font-weight:800;color:${rarityHex};">${esc(card.name)} • Скины (${skins.length})</div>
+          <div class="abilities-list">
+            ${skins
+              .map(
+                (sk) => `
+                  <div class="skin-row" style="border-color:${rarityHex}44;">
+                    ${sk.imageUrl ? `<img src="${esc(sk.imageUrl)}" alt="${esc(sk.name)}" referrerpolicy="no-referrer" loading="lazy" />` : ""}
+                    <div>
+                      <div class="skin-name">${esc(sk.name)}</div>
+                      ${sk.obtain ? `<div class="skin-obtain">${esc(sk.obtain)}</div>` : ""}
+                    </div>
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+          <div class="preview-close-trigger" style="font-size:13px;font-weight:700;color:var(--text-sec);margin-top:12px;cursor:pointer;">
+            Закрыть
+          </div>
+        `;
+    } else {
+      bodyHtml = `
           <img src="${imgSrc}" alt="${esc(title)}" class="${hasVoices ? "preview-voice-trigger" : "preview-close-trigger"} ${cat.isSquare ? "square-art" : ""}" style="cursor:pointer;" />
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;">
             <span style="font-size:24px;font-weight:800;color:${accent};">${esc(title)}</span>
@@ -928,6 +953,7 @@ function showCardPreviewModal(card, appendToOverlay = false) {
             ${hasVoices ? "Нажмите на бойца для фразы • Закрыть" : "Нажмите, чтобы закрыть"}
           </div>
         `;
+    }
 
     modal.innerHTML = `
       <div class="${modalCls}" style="${modalStyle}">
