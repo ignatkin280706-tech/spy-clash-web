@@ -4,9 +4,72 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const appEl = document.getElementById("app");
 const overlayRoot = document.getElementById("overlay-root");
 
+const CATEGORIES = {
+  clash_royale: {
+    id: "clash_royale",
+    title: "Clash Royale",
+    icon: "assets/cat_clash.png",
+    deckTitle: "Колода Clash Royale",
+    deckShort: "Колода",
+    itemWord: "карт",
+    searchPlaceholder: "Поиск карты...",
+    hasElixir: true,
+    isSquare: false,
+    folder: "cards",
+    sortModes: [
+      { id: "name", label: "Название" },
+      { id: "elixir", label: "Эликсир" },
+      { id: "rarity", label: "Редкость" },
+      { id: "type", label: "По типу" },
+    ],
+  },
+  brawl_stars: {
+    id: "brawl_stars",
+    title: "Brawl Stars",
+    icon: "assets/cat_brawl.png",
+    deckTitle: "Список персонажей",
+    deckShort: "Персонажи",
+    itemWord: "бойцов",
+    searchPlaceholder: "Поиск персонажа...",
+    hasElixir: false,
+    isSquare: true,
+    folder: "brawlers",
+    sortModes: [
+      { id: "name", label: "Название" },
+      { id: "type", label: "По типу" },
+      { id: "rarity", label: "Редкость" },
+    ],
+  },
+};
+
+function loadVibrationPref() {
+  const saved = localStorage.getItem("spy_vibration_enabled");
+  return saved === null ? true : saved === "true";
+}
+
+function vibratePattern(pattern) {
+  if (!state.vibrationEnabled) return;
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch {}
+}
+
+function vibrateRoundStart() {
+  vibratePattern([60, 65, 100]);
+}
+
+function vibrateRoundEnd() {
+  vibratePattern([95, 55, 140]);
+}
+
 const state = {
-  cards: [],
-  route: "home", // home | pass_count | pass_names | pass_reveal | pass_play | pass_result | online_hub | online_room | deck | rules
+  cardsByCat: {
+    clash_royale: [],
+    brawl_stars: [],
+  },
+  category: "clash_royale",
+  vibrationEnabled: loadVibrationPref(),
+  route: "start", // start | categories | settings | home | pass_count | pass_names | pass_reveal | pass_play | pass_result | online_hub | online_room | deck | rules
   // Pass & Play
   playerCount: 4,
   spyCount: 1,
@@ -37,10 +100,20 @@ const state = {
   deckOverlayOpen: false,
 };
 
+function currentCat() {
+  return CATEGORIES[state.category] || CATEGORIES.clash_royale;
+}
+
+function activeCards() {
+  return state.cardsByCat[state.category] || [];
+}
+
 function getSortedDeckCards(searchText, sortMode) {
+  const cat = currentCat();
   const q = (searchText || "").trim().toLowerCase();
-  const base = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : [...state.cards];
-  if (sortMode === "elixir") {
+  const list = activeCards();
+  const base = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : [...list];
+  if (sortMode === "elixir" && cat.hasElixir) {
     return base.sort(
       (a, b) =>
         (a.elixir ?? 99) - (b.elixir ?? 99) ||
@@ -49,20 +122,26 @@ function getSortedDeckCards(searchText, sortMode) {
     );
   }
   if (sortMode === "rarity") {
-    return base.sort(
-      (a, b) =>
-        (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
-        (a.elixir ?? 99) - (b.elixir ?? 99) ||
-        a.name.localeCompare(b.name, "ru")
+    return base.sort((a, b) =>
+      cat.hasElixir
+        ? (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+          (a.elixir ?? 99) - (b.elixir ?? 99) ||
+          a.name.localeCompare(b.name, "ru")
+        : (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+          (a.typeRank ?? 0) - (b.typeRank ?? 0) ||
+          a.name.localeCompare(b.name, "ru")
     );
   }
   if (sortMode === "type") {
-    return base.sort(
-      (a, b) =>
-        (a.typeRank ?? 0) - (b.typeRank ?? 0) ||
-        (a.elixir ?? 99) - (b.elixir ?? 99) ||
-        (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
-        a.name.localeCompare(b.name, "ru")
+    return base.sort((a, b) =>
+      cat.hasElixir
+        ? (a.typeRank ?? 0) - (b.typeRank ?? 0) ||
+          (a.elixir ?? 99) - (b.elixir ?? 99) ||
+          (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+          a.name.localeCompare(b.name, "ru")
+        : (a.typeRank ?? 0) - (b.typeRank ?? 0) ||
+          (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+          a.name.localeCompare(b.name, "ru")
     );
   }
   return base.sort((a, b) => a.name.localeCompare(b.name, "ru"));
@@ -70,10 +149,14 @@ function getSortedDeckCards(searchText, sortMode) {
 
 function rarityBorderCss(rarity) {
   switch (rarity) {
-    case "common": return "rgba(144,164,174,0.45)";
-    case "rare": return "rgba(255,152,0,0.5)";
+    case "common":
+    case "starter": return "rgba(144,164,174,0.45)";
+    case "rare": return "rgba(102,187,106,0.5)";
+    case "super_rare": return "rgba(66,165,245,0.55)";
     case "epic": return "rgba(171,71,188,0.55)";
-    case "legendary": return "rgba(38,198,218,0.55)";
+    case "mythic": return "rgba(239,83,80,0.55)";
+    case "legendary": return "rgba(255,213,79,0.6)";
+    case "ultra_legendary": return "rgba(38,198,218,0.6)";
     case "champion": return "rgba(255,213,79,0.6)";
     default: return "rgba(255,255,255,0.1)";
   }
@@ -84,6 +167,13 @@ function cardTypeBorderCss(cardType) {
     case "troop": return "rgba(232,200,114,0.5)";
     case "building": return "rgba(255,152,0,0.5)";
     case "spell": return "rgba(171,71,188,0.55)";
+    case "artillery": return "rgba(255,112,67,0.55)";
+    case "marksman": return "rgba(66,165,245,0.55)";
+    case "damage": return "rgba(239,83,80,0.55)";
+    case "controller": return "rgba(171,71,188,0.55)";
+    case "support": return "rgba(102,187,106,0.55)";
+    case "assassin": return "rgba(255,202,40,0.55)";
+    case "tank": return "rgba(38,198,218,0.55)";
     default: return "rgba(255,255,255,0.1)";
   }
 }
@@ -125,7 +215,7 @@ function flipReorderDeckGrid(gridEl, sortedCards, sortMode, scrollContainer = nu
       node = document.createElement("div");
       node.className = "deck-item";
       node.dataset.cardId = c.id;
-      node.innerHTML = `<img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" /><span>${esc(c.name)}</span>`;
+      node.innerHTML = `<img class="${currentCat().isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" /><span>${esc(c.name)}</span>`;
     }
     node.style.borderColor = cardItemBorderCss(c, sortMode);
     gridEl.appendChild(node);
@@ -169,7 +259,8 @@ function esc(str) {
 }
 
 function cardImgUrl(card) {
-  return `assets/cards/${encodeURIComponent(card.file)}`;
+  const folder = card._folder || currentCat().folder;
+  return `assets/${folder}/${encodeURIComponent(card.file)}`;
 }
 
 function variantImgUrl(variant) {
@@ -177,7 +268,12 @@ function variantImgUrl(variant) {
 }
 
 function findCardById(id) {
-  return state.cards.find((c) => c.id === id) || null;
+  return (
+    activeCards().find((c) => c.id === id) ||
+    state.cardsByCat.clash_royale.find((c) => c.id === id) ||
+    state.cardsByCat.brawl_stars.find((c) => c.id === id) ||
+    null
+  );
 }
 
 function maxSpiesFor(n) {
@@ -243,8 +339,9 @@ function formatMMSS(sec) {
 }
 
 function createRoundData(playerNames, spyCount) {
+  const list = activeCards();
   const actualSpies = Math.min(Math.max(1, spyCount), maxSpiesFor(playerNames.length));
-  const card = state.cards[Math.floor(Math.random() * state.cards.length)];
+  const card = list[Math.floor(Math.random() * list.length)];
   const indices = playerNames.map((_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -323,6 +420,7 @@ async function onlineCreateRoom() {
     code,
     hostId: pid,
     roomName: `Комната ${name}`,
+    category: state.category,
     phase: "LOBBY",
     spyCount: 1,
     timerSeconds: 0,
@@ -377,6 +475,9 @@ async function onlineJoinRoom() {
     const me = { id: pid, name, isHost: false };
     await fbReq("PUT", `/rooms/${code}/players/${pid}.json`, me);
     state.myPlayerId = pid;
+    if (existing.category && CATEGORIES[existing.category]) {
+      state.category = existing.category;
+    }
     state.onlineRoom = {
       ...existing,
       players: { ...(existing.players || {}), [pid]: me },
@@ -428,9 +529,14 @@ function startOnlinePoll(code) {
       const newPlayers = Object.keys(latest.players || {}).length;
       const newVotes = Object.keys(latest.votes || {}).length;
 
+      if (latest.category && CATEGORIES[latest.category]) {
+        state.category = latest.category;
+      }
       state.onlineRoom = latest;
       if (prevPhase !== latest.phase) {
         state.onlineCardFlipped = false;
+        if (latest.phase === "PLAYING") vibrateRoundStart();
+        if (latest.phase === "FINISHED") vibrateRoundEnd();
       }
 
       // Хост автоматически подводит итог, когда все проголосовали
@@ -521,6 +627,7 @@ async function onlineStartRound() {
   };
   state.onlineRoom = updated;
   state.onlineCardFlipped = false;
+  vibrateRoundStart();
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -571,6 +678,7 @@ async function onlineFinalizeVoting() {
   }
   const updated = { ...r, phase: "FINISHED", winner, reason, updatedAt: Date.now() };
   state.onlineRoom = updated;
+  vibrateRoundEnd();
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -592,6 +700,7 @@ async function onlineGuessCard(cardId) {
     updatedAt: Date.now(),
   };
   state.onlineRoom = updated;
+  vibrateRoundEnd();
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -607,6 +716,7 @@ async function onlineRevealAll() {
     updatedAt: Date.now(),
   };
   state.onlineRoom = updated;
+  vibrateRoundEnd();
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -679,7 +789,22 @@ function showExitConfirmModal(onConfirm) {
   };
 }
 
+function renderSortButtonsHtml(sortModes, activeMode, dataAttr) {
+  const segClass = sortModes.length === 4 ? "segmented seg-4" : "segmented";
+  return `
+    <div class="${segClass}" style="margin-top:10px;" id="${dataAttr}-bar">
+      ${sortModes
+        .map(
+          (m) =>
+            `<button class="seg-btn ${activeMode === m.id ? "active" : ""}" data-${dataAttr}="${m.id}">${m.label}</button>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
 function showCardPreviewModal(card, appendToOverlay = false) {
+  const cat = currentCat();
   const variants = Array.isArray(card.variants) ? card.variants : [];
   let activeIdx = -1; // -1 = Обычная
 
@@ -692,6 +817,9 @@ function showCardPreviewModal(card, appendToOverlay = false) {
     const title = v ? (v.name || card.name) : card.name;
     const accent = !v ? "var(--gold)" : v.kind === "evo" ? "#c06bff" : "#42e2f5";
     const borderCol = !v ? "var(--gold-border)" : v.kind === "evo" ? "rgba(192,107,255,0.7)" : "rgba(66,226,245,0.7)";
+    const metaText = cat.hasElixir
+      ? `${card.typeLabel || "Воин"} • ${card.rarityLabel || ""} • ${card.elixirLabel || "?"} эл.`
+      : `${card.typeLabel || ""} • ${card.rarityLabel || ""}`;
 
     modal.innerHTML = `
       <div class="card-preview-modal" style="border-color:${borderCol};">
@@ -710,13 +838,13 @@ function showCardPreviewModal(card, appendToOverlay = false) {
           `
             : ""
         }
-        <img src="${imgSrc}" alt="${esc(title)}" class="preview-close-trigger" />
+        <img src="${imgSrc}" alt="${esc(title)}" class="preview-close-trigger ${cat.isSquare ? "square-art" : ""}" />
         <div style="font-size:24px;font-weight:800;color:${accent};margin-top:14px;">${esc(title)}</div>
         <div style="margin-top:8px;">
-          <span class="pill">${esc(card.typeLabel || "Воин")} • ${esc(card.rarityLabel || "")} • ${esc(card.elixirLabel || "?")} эл.</span>
+          <span class="pill">${esc(metaText)}</span>
         </div>
         <div class="preview-close-trigger" style="font-size:12px;color:var(--text-muted);margin-top:8px;cursor:pointer;">
-          Нажмите на карту, чтобы закрыть
+          Нажмите, чтобы закрыть
         </div>
       </div>
     `;
@@ -752,6 +880,9 @@ function renderDeckOverlay() {
     overlayRoot.innerHTML = "";
     return;
   }
+  const cat = currentCat();
+  const total = activeCards().length;
+  if (!cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
   const list = getSortedDeckCards(state.deckSearch, state.deckSort);
 
   overlayRoot.innerHTML = `
@@ -761,24 +892,19 @@ function renderDeckOverlay() {
           <div class="topbar">
             <button class="back-btn" id="deck-overlay-back">←</button>
             <div>
-              <div class="topbar-sub" id="deck-overlay-count">${list.length} из ${state.cards.length} карт</div>
-              <div class="topbar-title">Колода Clash Royale</div>
+              <div class="topbar-sub" id="deck-overlay-count">${list.length} из ${total} ${cat.itemWord}</div>
+              <div class="topbar-title">${esc(cat.deckTitle)}</div>
             </div>
           </div>
-          <input class="input" id="deck-overlay-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
-          <div class="segmented seg-4" style="margin-top:10px;" id="deck-overlay-sort">
-            <button class="seg-btn ${state.deckSort === "name" ? "active" : ""}" data-dsort="name">Название</button>
-            <button class="seg-btn ${state.deckSort === "elixir" ? "active" : ""}" data-dsort="elixir">Эликсир</button>
-            <button class="seg-btn ${state.deckSort === "rarity" ? "active" : ""}" data-dsort="rarity">Редкость</button>
-            <button class="seg-btn ${state.deckSort === "type" ? "active" : ""}" data-dsort="type">По типу</button>
-          </div>
+          <input class="input" id="deck-overlay-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
+          ${renderSortButtonsHtml(cat.sortModes, state.deckSort, "ovsort")}
           <div class="deck-grid" id="deck-overlay-grid">
             ${list
               .map((c) => {
                 const bc = cardItemBorderCss(c, state.deckSort);
                 return `
               <div class="deck-item" data-card-id="${esc(c.id)}" style="${bc ? `border-color:${bc};` : ""}">
-                <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+                <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
                 <span>${esc(c.name)}</span>
               </div>
             `;
@@ -801,7 +927,7 @@ function renderDeckOverlay() {
   const countEl = document.getElementById("deck-overlay-count");
   const applyOverlayUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
-    if (countEl) countEl.textContent = `${sorted.length} из ${state.cards.length} карт`;
+    if (countEl) countEl.textContent = `${sorted.length} из ${total} ${cat.itemWord}`;
     flipReorderDeckGrid(gridEl, sorted, state.deckSort, scrollEl);
   };
 
@@ -810,12 +936,12 @@ function renderDeckOverlay() {
     applyOverlayUpdate();
   };
 
-  document.getElementById("deck-overlay-sort").onclick = (e) => {
-    const btn = e.target.closest("[data-dsort]");
+  document.getElementById("ovsort-bar").onclick = (e) => {
+    const btn = e.target.closest("[data-ovsort]");
     if (!btn) return;
-    state.deckSort = btn.dataset.dsort;
-    document.querySelectorAll("#deck-overlay-sort .seg-btn").forEach((b) =>
-      b.classList.toggle("active", b.dataset.dsort === state.deckSort)
+    state.deckSort = btn.dataset.ovsort;
+    document.querySelectorAll("#ovsort-bar .seg-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.ovsort === state.deckSort)
     );
     applyOverlayUpdate();
   };
@@ -829,6 +955,7 @@ function renderDeckOverlay() {
 }
 
 function openSpyGuessModal() {
+  const cat = currentCat();
   let query = "";
   let sortMode = "name";
   const initialList = getSortedDeckCards(query, sortMode);
@@ -837,23 +964,18 @@ function openSpyGuessModal() {
     <div class="modal-backdrop" id="guess-backdrop">
       <div class="glass-card" style="width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
         <div class="row-between" style="margin-bottom:8px;">
-          <div style="font-size:18px;font-weight:700;color:var(--gold);">Угадать карту</div>
+          <div style="font-size:18px;font-weight:700;color:var(--gold);">${cat.hasElixir ? "Угадать карту" : "Угадать персонажа"}</div>
           <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
         </div>
-        <input class="input" id="guess-search" placeholder="Поиск карты..." value="" style="height:44px;margin-bottom:8px;" />
-        <div class="segmented seg-4" id="guess-sort" style="margin-bottom:8px;">
-          <button class="seg-btn active" data-gsort="name">Название</button>
-          <button class="seg-btn" data-gsort="elixir">Эликсир</button>
-          <button class="seg-btn" data-gsort="rarity">Редкость</button>
-          <button class="seg-btn" data-gsort="type">По типу</button>
-        </div>
-        <div style="overflow-y:auto;flex:1;" id="guess-scroll">
+        <input class="input" id="guess-search" placeholder="${esc(cat.searchPlaceholder)}" value="" style="height:44px;margin-bottom:0;" />
+        ${renderSortButtonsHtml(cat.sortModes, sortMode, "gsort")}
+        <div style="overflow-y:auto;flex:1;margin-top:8px;" id="guess-scroll">
           <div class="deck-grid" id="guess-grid" style="margin-top:0;gap:8px;">
             ${initialList
               .map(
                 (c) => `
               <div class="deck-item" data-card-id="${esc(c.id)}">
-                <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+                <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
                 <span>${esc(c.name)}</span>
               </div>
             `
@@ -882,11 +1004,11 @@ function openSpyGuessModal() {
     applyGuessUpdate();
   };
 
-  document.getElementById("guess-sort").onclick = (e) => {
+  document.getElementById("gsort-bar").onclick = (e) => {
     const btn = e.target.closest("[data-gsort]");
     if (!btn) return;
     sortMode = btn.dataset.gsort;
-    document.querySelectorAll("#guess-sort .seg-btn").forEach((b) =>
+    document.querySelectorAll("#gsort-bar .seg-btn").forEach((b) =>
       b.classList.toggle("active", b.dataset.gsort === sortMode)
     );
     applyGuessUpdate();
@@ -907,6 +1029,15 @@ function openSpyGuessModal() {
 
 function render() {
   switch (state.route) {
+    case "start":
+      renderStart();
+      break;
+    case "categories":
+      renderCategories();
+      break;
+    case "settings":
+      renderSettings();
+      break;
     case "home":
       renderHome();
       break;
@@ -940,16 +1071,156 @@ function render() {
   }
 }
 
-function renderHome() {
+function renderStart() {
   stopPassTimer();
   appEl.innerHTML = `
+    <div class="screen" style="justify-content:space-between;align-items:center;text-align:center;padding-top:32px;padding-bottom:32px;">
+      <div style="margin-top:16px;display:flex;flex-direction:column;align-items:center;">
+        <span class="pill">ИГРА ДЛЯ КОМПАНИИ</span>
+        <img src="icon-512.png" alt="Шпион" class="start-hero-icon" style="margin:22px 0 20px;" />
+        <h1 class="hero-title" style="margin:0 0 8px;font-size:44px;letter-spacing:5px;">ШПИОН</h1>
+        <p class="hero-sub" style="margin:0;max-width:320px;">
+          Разоблачите шпиона среди друзей или скройте свою роль. Выберите вселенную и начинайте игру.
+        </p>
+      </div>
+
+      <div style="width:100%;display:flex;flex-direction:column;gap:12px;">
+        <button class="btn-gold" id="btn-start-categories">🎯 Категории</button>
+        <div class="glass-card clickable" id="btn-start-settings" style="margin:0;padding:16px 20px;">
+          <div class="row-between">
+            <div style="display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px;">
+              <span>⚙️</span>
+              <span>Настройки</span>
+            </div>
+            <span style="color:var(--text-sec);font-size:20px;">›</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("btn-start-categories").onclick = () => {
+    state.route = "categories";
+    render();
+  };
+  document.getElementById("btn-start-settings").onclick = () => {
+    state.route = "settings";
+    render();
+  };
+}
+
+function renderCategories() {
+  appEl.innerHTML = `
     <div class="screen">
-      <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
-        <img src="icon-512.png" style="width:46px;height:46px;border-radius:12px;border:1px solid var(--gold-border);object-fit:cover;" alt="" />
-        <span class="pill">CLASH ROYALE EDITION</span>
+      <div class="topbar">
+        <button class="back-btn" id="cat-back">←</button>
+        <div>
+          <div class="topbar-sub">Выберите игру</div>
+          <div class="topbar-title">Категории</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold clickable" id="cat-clash">
+        <div class="mode-row">
+          <img src="assets/cat_clash.png" alt="Clash Royale" class="cat-icon" />
+          <div style="flex:1;">
+            <div class="mode-title" style="font-size:19px;">Clash Royale</div>
+            <div class="mode-desc">${state.cardsByCat.clash_royale.length} карт • Эволюции и Герои</div>
+          </div>
+          <div style="color:var(--gold);font-size:22px;">›</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold clickable" id="cat-brawl">
+        <div class="mode-row">
+          <img src="assets/cat_brawl.png" alt="Brawl Stars" class="cat-icon" />
+          <div style="flex:1;">
+            <div class="mode-title" style="font-size:19px;">Brawl Stars</div>
+            <div class="mode-desc">${state.cardsByCat.brawl_stars.length} бойцов • Все классы и редкости</div>
+          </div>
+          <div style="color:var(--gold);font-size:22px;">›</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("cat-back").onclick = () => {
+    state.route = "start";
+    render();
+  };
+  document.getElementById("cat-clash").onclick = () => {
+    state.category = "clash_royale";
+    state.deckSort = "name";
+    state.route = "home";
+    render();
+  };
+  document.getElementById("cat-brawl").onclick = () => {
+    state.category = "brawl_stars";
+    state.deckSort = "name";
+    state.route = "home";
+    render();
+  };
+}
+
+function renderSettings() {
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="set-back">←</button>
+        <div>
+          <div class="topbar-sub">Параметры игры</div>
+          <div class="topbar-title">Настройки</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold">
+        <div class="row-between">
+          <div>
+            <div style="font-size:17px;font-weight:700;">📳 Вибрация</div>
+            <div style="font-size:13px;color:var(--text-sec);margin-top:3px;">
+              Отклик при начале и завершении раунда
+            </div>
+          </div>
+          <button class="toggle-switch ${state.vibrationEnabled ? "on" : ""}" id="toggle-vibration" aria-label="Вибрация">
+            <span class="toggle-knob"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("set-back").onclick = () => {
+    state.route = "start";
+    render();
+  };
+  document.getElementById("toggle-vibration").onclick = () => {
+    state.vibrationEnabled = !state.vibrationEnabled;
+    localStorage.setItem("spy_vibration_enabled", String(state.vibrationEnabled));
+    if (state.vibrationEnabled) vibrateRoundStart();
+    renderSettings();
+  };
+}
+
+function renderHome() {
+  stopPassTimer();
+  const cat = currentCat();
+  const total = activeCards().length;
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="home-to-cats">←</button>
+        <div>
+          <div class="topbar-sub">Шпион • Категория</div>
+          <div class="topbar-title">${esc(cat.title)}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="${cat.icon}" style="width:46px;height:46px;border-radius:12px;border:1px solid var(--gold-border);object-fit:cover;" alt="" />
+        <span class="pill">${esc(cat.title.toUpperCase())} EDITION</span>
       </div>
       <h1 class="hero-title">ШПИОН</h1>
-      <p class="hero-sub">Вычислите шпиона среди игроков, описывая загаданного персонажа Clash Royale.</p>
+      <p class="hero-sub">Вычислите шпиона среди игроков, описывая загаданного персонажа ${esc(cat.title)}.</p>
 
       <p class="eyebrow">Выберите режим</p>
 
@@ -979,8 +1250,8 @@ function renderHome() {
       <div class="grid-2">
         <div class="glass-card clickable" id="btn-deck" style="margin:0;">
           <div style="font-size:22px;margin-bottom:10px;">🃏</div>
-          <div style="font-weight:700;">Колода</div>
-          <div style="font-size:13px;color:var(--text-sec);margin-top:2px;">${state.cards.length} карт</div>
+          <div style="font-weight:700;">${esc(cat.deckShort)}</div>
+          <div style="font-size:13px;color:var(--text-sec);margin-top:2px;">${total} ${cat.itemWord}</div>
         </div>
         <div class="glass-card clickable" id="btn-rules" style="margin:0;">
           <div style="font-size:22px;margin-bottom:10px;">📖</div>
@@ -991,6 +1262,10 @@ function renderHome() {
     </div>
   `;
 
+  document.getElementById("home-to-cats").onclick = () => {
+    state.route = "categories";
+    render();
+  };
   document.getElementById("btn-mode-pass").onclick = () => {
     state.route = "pass_count";
     render();
@@ -1313,7 +1588,7 @@ function renderPassReveal() {
 
   document.getElementById("flip-scene").onclick = () => {
     state.cardFlipped = !state.cardFlipped;
-    if (navigator.vibrate) navigator.vibrate(20);
+    vibratePattern(20);
     document.getElementById("flip-card").classList.toggle("flipped", state.cardFlipped);
     document.getElementById("btn-next-player").style.display = state.cardFlipped ? "inline-flex" : "none";
     document.getElementById("pass-hint").style.display = state.cardFlipped ? "none" : "block";
@@ -1324,6 +1599,7 @@ function renderPassReveal() {
     if (isLast) {
       state.route = "pass_play";
       startPassTimer();
+      vibrateRoundStart();
     } else {
       r.currentIndex += 1;
     }
@@ -1367,10 +1643,10 @@ function renderPassPlay() {
         <div style="font-size:13px;color:var(--text-sec);">Шпионов: ${spiesCount} • Игроков: ${r.players.length}</div>
       </div>
 
-      <button class="btn-outline" id="btn-open-deck-overlay">🃏 Открыть колоду (${state.cards.length} карт)</button>
+      <button class="btn-outline" id="btn-open-deck-overlay">🃏 Открыть ${esc(currentCat().deckTitle.toLowerCase())} (${activeCards().length})</button>
 
       <div style="margin-top:auto;padding-top:20px;">
-        <button class="btn-gold" id="btn-reveal-round">👁 Раскрыть шпиона и карту</button>
+        <button class="btn-gold" id="btn-reveal-round">👁 ${currentCat().hasElixir ? "Раскрыть шпиона и карту" : "Раскрыть шпиона и бойца"}</button>
       </div>
     </div>
   `;
@@ -1390,6 +1666,7 @@ function renderPassPlay() {
   document.getElementById("btn-open-deck-overlay").onclick = () => openDeckOverlay();
   document.getElementById("btn-reveal-round").onclick = () => {
     stopPassTimer();
+    vibrateRoundEnd();
     state.route = "pass_result";
     render();
   };
@@ -1410,9 +1687,9 @@ function renderPassResult() {
       </div>
 
       <div class="glass-card gold" style="text-align:center;padding:20px;">
-        <span class="pill">ЗАГАДАННАЯ КАРТА</span>
+        <span class="pill">${currentCat().hasElixir ? "ЗАГАДАННАЯ КАРТА" : "ЗАГАДАННЫЙ ПЕРСОНАЖ"}</span>
         <div style="margin:16px auto 12px;width:78%;max-width:280px;">
-          <img src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="width:100%;aspect-ratio:97/120;object-fit:fill;border-radius:18px;display:block;" />
+          <img src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="width:100%;aspect-ratio:${currentCat().isSquare ? "1/1" : "97/120"};object-fit:${currentCat().isSquare ? "cover" : "fill"};border-radius:18px;display:block;" />
         </div>
         <div style="font-size:26px;font-weight:800;color:var(--gold);">${esc(r.card.name)}</div>
       </div>
@@ -1438,7 +1715,7 @@ function renderPassResult() {
 
   document.getElementById("back-home-res").onclick = () => {
     showExitConfirmModal(() => {
-      state.route = "home";
+      state.route = "start";
       render();
     });
   };
@@ -1514,7 +1791,7 @@ function renderOnlineHub() {
   const nameInp = document.getElementById("online-name");
 
   const triggerNameShake = () => {
-    if (navigator.vibrate) navigator.vibrate([25, 40, 25]);
+    vibratePattern([25, 40, 25]);
     if (nameCard) {
       nameCard.classList.add("name-error-card");
       nameCard.classList.remove("shake-anim");
@@ -1752,7 +2029,7 @@ function renderOnlineRoom() {
         <div style="margin:12px 0;font-size:15px;">${esc(r.reason)}</div>
         ${
           card
-            ? `<div style="margin:14px auto 12px;width:78%;max-width:280px;"><img src="${cardImgUrl(card)}" style="width:100%;aspect-ratio:97/120;object-fit:fill;border-radius:18px;display:block;" /></div>`
+            ? `<div style="margin:14px auto 12px;width:78%;max-width:280px;"><img src="${cardImgUrl(card)}" style="width:100%;aspect-ratio:${currentCat().isSquare ? "1/1" : "97/120"};object-fit:${currentCat().isSquare ? "cover" : "fill"};border-radius:18px;display:block;" /></div>`
             : ""
         }
         <div style="font-size:26px;font-weight:800;color:var(--gold);">${esc(r.cardName)}</div>
@@ -1786,7 +2063,7 @@ function renderOnlineRoom() {
     if (r.phase === "FINISHED") {
       showExitConfirmModal(() => {
         onlineLeaveRoom();
-        state.route = "home";
+        state.route = "start";
         render();
       });
     } else {
@@ -1851,7 +2128,7 @@ function renderOnlineRoom() {
   if (flipScene) {
     flipScene.onclick = () => {
       state.onlineCardFlipped = !state.onlineCardFlipped;
-      if (navigator.vibrate) navigator.vibrate(20);
+      vibratePattern(20);
       document.getElementById("online-flip-card").classList.toggle("flipped", state.onlineCardFlipped);
     };
   }
@@ -1881,6 +2158,9 @@ function renderOnlineRoom() {
 }
 
 function renderDeck() {
+  const cat = currentCat();
+  const total = activeCards().length;
+  if (!cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
   const list = getSortedDeckCards(state.deckSearch, state.deckSort);
 
   appEl.innerHTML = `
@@ -1888,24 +2168,19 @@ function renderDeck() {
       <div class="topbar">
         <button class="back-btn" id="deck-back">←</button>
         <div>
-          <div class="topbar-sub" id="deck-count">${list.length} из ${state.cards.length} карт</div>
-          <div class="topbar-title">Колода Clash Royale</div>
+          <div class="topbar-sub" id="deck-count">${list.length} из ${total} ${cat.itemWord}</div>
+          <div class="topbar-title">${esc(cat.deckTitle)}</div>
         </div>
       </div>
-      <input class="input" id="deck-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
-      <div class="segmented seg-4" style="margin-top:10px;" id="deck-sort">
-        <button class="seg-btn ${state.deckSort === "name" ? "active" : ""}" data-dsort="name">Название</button>
-        <button class="seg-btn ${state.deckSort === "elixir" ? "active" : ""}" data-dsort="elixir">Эликсир</button>
-        <button class="seg-btn ${state.deckSort === "rarity" ? "active" : ""}" data-dsort="rarity">Редкость</button>
-        <button class="seg-btn ${state.deckSort === "type" ? "active" : ""}" data-dsort="type">По типу</button>
-      </div>
+      <input class="input" id="deck-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
+      ${renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")}
       <div class="deck-grid" id="deck-grid">
         ${list
           .map((c) => {
             const bc = cardItemBorderCss(c, state.deckSort);
             return `
           <div class="deck-item" data-card-id="${esc(c.id)}" style="${bc ? `border-color:${bc};` : ""}">
-            <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+            <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
             <span>${esc(c.name)}</span>
           </div>
         `;
@@ -1924,7 +2199,7 @@ function renderDeck() {
   const countEl = document.getElementById("deck-count");
   const applyDeckUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
-    if (countEl) countEl.textContent = `${sorted.length} из ${state.cards.length} карт`;
+    if (countEl) countEl.textContent = `${sorted.length} из ${total} ${cat.itemWord}`;
     flipReorderDeckGrid(gridEl, sorted, state.deckSort);
   };
 
@@ -1933,11 +2208,11 @@ function renderDeck() {
     applyDeckUpdate();
   };
 
-  document.getElementById("deck-sort").onclick = (e) => {
+  document.getElementById("dsort-bar").onclick = (e) => {
     const btn = e.target.closest("[data-dsort]");
     if (!btn) return;
     state.deckSort = btn.dataset.dsort;
-    document.querySelectorAll("#deck-sort .seg-btn").forEach((b) =>
+    document.querySelectorAll("#dsort-bar .seg-btn").forEach((b) =>
       b.classList.toggle("active", b.dataset.dsort === state.deckSort)
     );
     applyDeckUpdate();
@@ -1995,10 +2270,17 @@ async function init() {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
   try {
-    const res = await fetch("assets/cards.json");
-    state.cards = await res.json();
+    const [crRes, bsRes] = await Promise.all([
+      fetch("assets/cards.json"),
+      fetch("assets/brawlers.json"),
+    ]);
+    const cr = await crRes.json();
+    const bs = await bsRes.json();
+    state.cardsByCat.clash_royale = cr.map((c) => ({ ...c, _folder: "cards" }));
+    state.cardsByCat.brawl_stars = bs.map((c) => ({ ...c, _folder: "brawlers" }));
   } catch {
-    state.cards = [];
+    state.cardsByCat.clash_royale = [];
+    state.cardsByCat.brawl_stars = [];
   }
   render();
 }

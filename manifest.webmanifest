@@ -1,18 +1,12 @@
 {
-  "name": "Шпион Clash",
-  "short_name": "Шпион Clash",
-  "description": "Шпион: Clash Royale — Премиум игра для iPhone, Android и ПК",
+  "name": "Шпион",
+  "short_name": "Шпион",
+  "description": "Настольная игра Шпион для компании: Clash Royale и Brawl Stars",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#050507",
   "theme_color": "#050507",
   "icons": [
-    {
-      "src": "apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
-    },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
