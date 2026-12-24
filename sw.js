@@ -1,4 +1,4 @@
-const CACHE_NAME = "spy-clash-v6";
+const CACHE_NAME = "spy-clash-v7";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -22,8 +22,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Для картинок карт — Cache-First (мгновенная загрузка)
-  if (url.pathname.includes("/assets/cards/") || url.pathname.endsWith("/spy.jpg")) {
+  // Для картинок карт и вариантов — Cache-First (мгновенная загрузка)
+  if (
+    url.pathname.includes("/assets/cards/") ||
+    url.pathname.includes("/assets/variants/") ||
+    url.pathname.endsWith("/spy.jpg")
+  ) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;

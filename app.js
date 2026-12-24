@@ -10,8 +10,9 @@ const state = {
   // Pass & Play
   playerCount: 4,
   spyCount: 1,
-  timerMinutes: 0,
-  customTimerText: "",
+  timerSeconds: 0,
+  customMinText: "",
+  customSecText: "",
   nameInputs: ["", "", "", ""],
   passRound: null,
   cardFlipped: false,
@@ -27,11 +28,12 @@ const state = {
   onlineError: "",
   onlineLoading: false,
   onlinePollTimer: null,
+  onlineTimerTick: null,
   onlineCardFlipped: false,
   copiedCode: false,
   // Deck
   deckSearch: "",
-  deckSort: "name", // name | elixir | rarity
+  deckSort: "name", // name | elixir | rarity | type
   deckOverlayOpen: false,
 };
 
@@ -54,6 +56,15 @@ function getSortedDeckCards(searchText, sortMode) {
         a.name.localeCompare(b.name, "ru")
     );
   }
+  if (sortMode === "type") {
+    return base.sort(
+      (a, b) =>
+        (a.typeRank ?? 0) - (b.typeRank ?? 0) ||
+        (a.elixir ?? 99) - (b.elixir ?? 99) ||
+        (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+        a.name.localeCompare(b.name, "ru")
+    );
+  }
   return base.sort((a, b) => a.name.localeCompare(b.name, "ru"));
 }
 
@@ -68,8 +79,33 @@ function rarityBorderCss(rarity) {
   }
 }
 
-function flipReorderDeckGrid(gridEl, sortedCards, sortMode) {
+function cardTypeBorderCss(cardType) {
+  switch (cardType) {
+    case "troop": return "rgba(232,200,114,0.5)";
+    case "building": return "rgba(255,152,0,0.5)";
+    case "spell": return "rgba(171,71,188,0.55)";
+    default: return "rgba(255,255,255,0.1)";
+  }
+}
+
+function cardItemBorderCss(card, sortMode) {
+  if (sortMode === "rarity") return rarityBorderCss(card.rarity);
+  if (sortMode === "type") return cardTypeBorderCss(card.cardType);
+  return "";
+}
+
+function formatTimerLabel(totalSec) {
+  if (!totalSec || totalSec <= 0) return "Без таймера";
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  if (s === 0) return `${m} мин`;
+  if (m === 0) return `${s} сек`;
+  return `${m} мин ${s} сек`;
+}
+
+function flipReorderDeckGrid(gridEl, sortedCards, sortMode, scrollContainer = null) {
   if (!gridEl) return;
+  const savedScroll = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
   const firstRects = new Map();
   const existingNodes = new Map();
   gridEl.querySelectorAll(".deck-item").forEach((node) => {
@@ -91,9 +127,16 @@ function flipReorderDeckGrid(gridEl, sortedCards, sortMode) {
       node.dataset.cardId = c.id;
       node.innerHTML = `<img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" /><span>${esc(c.name)}</span>`;
     }
-    node.style.borderColor = sortMode === "rarity" ? rarityBorderCss(c.rarity) : "";
+    node.style.borderColor = cardItemBorderCss(c, sortMode);
     gridEl.appendChild(node);
   });
+
+  // Сохраняем позицию скролла на том же месте, где был пользователь
+  if (scrollContainer) {
+    scrollContainer.scrollTop = savedScroll;
+  } else {
+    window.scrollTo(0, savedScroll);
+  }
 
   // FLIP animation: плавное передвижение каждой карты на новую позицию
   sortedCards.forEach((c) => {
@@ -127,6 +170,10 @@ function esc(str) {
 
 function cardImgUrl(card) {
   return `assets/cards/${encodeURIComponent(card.file)}`;
+}
+
+function variantImgUrl(variant) {
+  return `assets/variants/${encodeURIComponent(variant.file)}`;
 }
 
 function findCardById(id) {
@@ -171,7 +218,7 @@ function stopPassTimer() {
 
 function startPassTimer() {
   stopPassTimer();
-  if (state.timerMinutes <= 0) return;
+  if (state.timerSeconds <= 0) return;
   state.timerInterval = setInterval(() => {
     if (state.route === "pass_play" && !state.timerPaused && state.remainingSec > 0) {
       state.remainingSec -= 1;
@@ -244,6 +291,22 @@ function stopOnlinePoll() {
     clearInterval(state.onlinePollTimer);
     state.onlinePollTimer = null;
   }
+  if (state.onlineTimerTick) {
+    clearInterval(state.onlineTimerTick);
+    state.onlineTimerTick = null;
+  }
+}
+
+function startOnlineCountdownTick() {
+  if (state.onlineTimerTick) clearInterval(state.onlineTimerTick);
+  state.onlineTimerTick = setInterval(() => {
+    const r = state.onlineRoom;
+    const pill = document.getElementById("online-live-timer");
+    if (!r || r.phase !== "PLAYING" || !r.timerEndsAt || !pill) return;
+    const rem = Math.max(0, Math.floor((r.timerEndsAt - Date.now()) / 1000));
+    pill.textContent = rem === 0 ? "ВРЕМЯ ВЫШЛО! 00:00" : `ТАЙМЕР: ${formatMMSS(rem)}`;
+    pill.classList.toggle("crimson", rem <= 60);
+  }, 500);
 }
 
 async function onlineCreateRoom() {
@@ -262,6 +325,8 @@ async function onlineCreateRoom() {
     roomName: `Комната ${name}`,
     phase: "LOBBY",
     spyCount: 1,
+    timerSeconds: 0,
+    timerEndsAt: 0,
     players: { [pid]: { id: pid, name, isHost: true } },
     spyIds: [],
     cardId: "",
@@ -407,6 +472,15 @@ async function onlineSetSpies(count) {
   await fbReq("PATCH", `/rooms/${r.code}.json`, { spyCount: count, updatedAt: r.updatedAt });
 }
 
+async function onlineSetTimer(seconds) {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId || r.phase !== "LOBBY") return;
+  const clamped = Math.max(0, Math.min(7200, Math.floor(seconds || 0)));
+  r.timerSeconds = clamped;
+  r.updatedAt = Date.now();
+  await fbReq("PATCH", `/rooms/${r.code}.json`, { timerSeconds: clamped, updatedAt: r.updatedAt });
+}
+
 async function onlineKickPlayer(targetId) {
   const r = state.onlineRoom;
   if (!r || r.hostId !== state.myPlayerId || targetId === r.hostId) return;
@@ -429,10 +503,13 @@ async function onlineStartRound() {
   const round = createRoundData(players.map((p) => p.name), actualSpies);
   const spyIds = players.filter((_, i) => round.players[i].isSpy).map((p) => p.id);
 
+  const now = Date.now();
+  const endsAt = (r.timerSeconds || 0) > 0 ? now + r.timerSeconds * 1000 : 0;
   const updated = {
     ...r,
     phase: "PLAYING",
     spyCount: actualSpies,
+    timerEndsAt: endsAt,
     spyIds,
     cardId: round.card.id,
     cardName: round.card.name,
@@ -440,7 +517,7 @@ async function onlineStartRound() {
     votes: {},
     winner: "",
     reason: "",
-    updatedAt: Date.now(),
+    updatedAt: now,
   };
   state.onlineRoom = updated;
   state.onlineCardFlipped = false;
@@ -540,6 +617,7 @@ async function onlineBackToLobby() {
   const updated = {
     ...r,
     phase: "LOBBY",
+    timerEndsAt: 0,
     spyIds: [],
     cardId: "",
     cardName: "",
@@ -575,20 +653,93 @@ async function onlineLeaveRoom() {
 // Overlays (Deck overlay during game + Large Card Preview + Spy Guess)
 // ------------------------------------------------------------------
 
-function showCardPreviewModal(card) {
-  overlayRoot.innerHTML = `
-    <div class="modal-backdrop" id="preview-backdrop">
-      <div class="card-preview-modal">
-        <img src="${cardImgUrl(card)}" alt="${esc(card.name)}" />
-        <div style="font-size:24px;font-weight:800;color:var(--gold);margin-top:14px;">${esc(card.name)}</div>
-        <div style="margin-top:8px;"><span class="pill">${esc(card.rarityLabel || "")} • ${esc(card.elixirLabel || "?")} эликсира</span></div>
-        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Нажмите, чтобы закрыть</div>
+function showExitConfirmModal(onConfirm) {
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+  modal.innerHTML = `
+    <div class="glass-card gold" style="width:min(88vw,360px);margin:0;text-align:center;padding:22px;">
+      <div style="font-size:20px;font-weight:800;color:var(--gold);">Выход в главное меню</div>
+      <div style="font-size:15px;color:var(--text);margin:12px 0 20px;line-height:1.4;">
+        Вы уверены, что хотите выйти в главное меню?
+      </div>
+      <div class="grid-2">
+        <button class="btn-outline" id="confirm-exit-no">Нет</button>
+        <button class="btn-gold" id="confirm-exit-yes" style="height:50px;">Да</button>
       </div>
     </div>
   `;
-  document.getElementById("preview-backdrop").onclick = () => {
-    overlayRoot.innerHTML = "";
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.remove();
   };
+  overlayRoot.appendChild(modal);
+  modal.querySelector("#confirm-exit-no").onclick = () => modal.remove();
+  modal.querySelector("#confirm-exit-yes").onclick = () => {
+    modal.remove();
+    onConfirm();
+  };
+}
+
+function showCardPreviewModal(card, appendToOverlay = false) {
+  const variants = Array.isArray(card.variants) ? card.variants : [];
+  let activeIdx = -1; // -1 = Обычная
+
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop";
+
+  const drawContent = () => {
+    const v = activeIdx >= 0 ? variants[activeIdx] : null;
+    const imgSrc = v ? variantImgUrl(v) : cardImgUrl(card);
+    const title = v ? (v.name || card.name) : card.name;
+    const accent = !v ? "var(--gold)" : v.kind === "evo" ? "#c06bff" : "#42e2f5";
+    const borderCol = !v ? "var(--gold-border)" : v.kind === "evo" ? "rgba(192,107,255,0.7)" : "rgba(66,226,245,0.7)";
+
+    modal.innerHTML = `
+      <div class="card-preview-modal" style="border-color:${borderCol};">
+        ${
+          variants.length > 0
+            ? `
+            <div class="variant-tabs">
+              <button class="variant-tab ${activeIdx === -1 ? "active-base" : ""}" data-vidx="-1">Обычная</button>
+              ${variants
+                .map(
+                  (item, idx) =>
+                    `<button class="variant-tab ${activeIdx === idx ? (item.kind === "evo" ? "active-evo" : "active-hero") : ""}" data-vidx="${idx}">${esc(item.label)}</button>`
+                )
+                .join("")}
+            </div>
+          `
+            : ""
+        }
+        <img src="${imgSrc}" alt="${esc(title)}" class="preview-close-trigger" />
+        <div style="font-size:24px;font-weight:800;color:${accent};margin-top:14px;">${esc(title)}</div>
+        <div style="margin-top:8px;">
+          <span class="pill">${esc(card.typeLabel || "Воин")} • ${esc(card.rarityLabel || "")} • ${esc(card.elixirLabel || "?")} эл.</span>
+        </div>
+        <div class="preview-close-trigger" style="font-size:12px;color:var(--text-muted);margin-top:8px;cursor:pointer;">
+          Нажмите на карту, чтобы закрыть
+        </div>
+      </div>
+    `;
+
+    modal.querySelectorAll("[data-vidx]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        activeIdx = Number(btn.dataset.vidx);
+        drawContent();
+      };
+    });
+    modal.querySelectorAll(".preview-close-trigger").forEach((el) => {
+      el.onclick = () => modal.remove();
+    });
+  };
+
+  modal.onclick = (e) => {
+    if (e.target === modal) modal.remove();
+  };
+
+  if (!appendToOverlay) overlayRoot.innerHTML = "";
+  overlayRoot.appendChild(modal);
+  drawContent();
 }
 
 function openDeckOverlay() {
@@ -604,7 +755,7 @@ function renderDeckOverlay() {
   const list = getSortedDeckCards(state.deckSearch, state.deckSort);
 
   overlayRoot.innerHTML = `
-    <div class="overlay-screen">
+    <div class="overlay-screen" id="deck-overlay-scroll">
       <div class="app-shell">
         <div class="screen">
           <div class="topbar">
@@ -615,21 +766,23 @@ function renderDeckOverlay() {
             </div>
           </div>
           <input class="input" id="deck-overlay-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
-          <div class="segmented" style="margin-top:10px;" id="deck-overlay-sort">
+          <div class="segmented seg-4" style="margin-top:10px;" id="deck-overlay-sort">
             <button class="seg-btn ${state.deckSort === "name" ? "active" : ""}" data-dsort="name">Название</button>
             <button class="seg-btn ${state.deckSort === "elixir" ? "active" : ""}" data-dsort="elixir">Эликсир</button>
             <button class="seg-btn ${state.deckSort === "rarity" ? "active" : ""}" data-dsort="rarity">Редкость</button>
+            <button class="seg-btn ${state.deckSort === "type" ? "active" : ""}" data-dsort="type">По типу</button>
           </div>
           <div class="deck-grid" id="deck-overlay-grid">
             ${list
-              .map(
-                (c) => `
-              <div class="deck-item" data-card-id="${esc(c.id)}" style="${state.deckSort === "rarity" ? `border-color:${rarityBorderCss(c.rarity)};` : ""}">
+              .map((c) => {
+                const bc = cardItemBorderCss(c, state.deckSort);
+                return `
+              <div class="deck-item" data-card-id="${esc(c.id)}" style="${bc ? `border-color:${bc};` : ""}">
                 <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
                 <span>${esc(c.name)}</span>
               </div>
-            `
-              )
+            `;
+              })
               .join("")}
           </div>
         </div>
@@ -643,12 +796,13 @@ function renderDeckOverlay() {
     overlayRoot.innerHTML = "";
   };
 
+  const scrollEl = document.getElementById("deck-overlay-scroll");
   const gridEl = document.getElementById("deck-overlay-grid");
   const countEl = document.getElementById("deck-overlay-count");
   const applyOverlayUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
     if (countEl) countEl.textContent = `${sorted.length} из ${state.cards.length} карт`;
-    flipReorderDeckGrid(gridEl, sorted, state.deckSort);
+    flipReorderDeckGrid(gridEl, sorted, state.deckSort, scrollEl);
   };
 
   document.getElementById("deck-overlay-search").oninput = (e) => {
@@ -670,43 +824,37 @@ function renderDeckOverlay() {
     const item = e.target.closest(".deck-item");
     if (!item) return;
     const card = findCardById(item.dataset.cardId);
-    if (card) {
-      const modal = document.createElement("div");
-      modal.className = "modal-backdrop";
-      modal.innerHTML = `
-        <div class="card-preview-modal">
-          <img src="${cardImgUrl(card)}" alt="${esc(card.name)}" />
-          <div style="font-size:24px;font-weight:800;color:var(--gold);margin-top:14px;">${esc(card.name)}</div>
-          <div style="margin-top:8px;"><span class="pill">${esc(card.rarityLabel || "")} • ${esc(card.elixirLabel || "?")} эликсира</span></div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Нажмите, чтобы закрыть</div>
-        </div>
-      `;
-      modal.onclick = () => modal.remove();
-      overlayRoot.appendChild(modal);
-    }
+    if (card) showCardPreviewModal(card, true);
   };
 }
 
 function openSpyGuessModal() {
   let query = "";
-  const draw = () => {
-    const q = query.trim().toLowerCase();
-    const list = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : state.cards;
-    overlayRoot.innerHTML = `
-      <div class="modal-backdrop" id="guess-backdrop">
-        <div class="glass-card" style="width:min(90vw,400px);max-height:80dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;">
-          <div class="row-between" style="margin-bottom:10px;">
-            <div style="font-size:18px;font-weight:700;color:var(--gold);">Угадать карту</div>
-            <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
-          </div>
-          <input class="input" id="guess-search" placeholder="Поиск карты..." value="${esc(query)}" style="margin-bottom:10px;" />
-          <div style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;" id="guess-list">
-            ${list
+  let sortMode = "name";
+  const initialList = getSortedDeckCards(query, sortMode);
+
+  overlayRoot.innerHTML = `
+    <div class="modal-backdrop" id="guess-backdrop">
+      <div class="glass-card" style="width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <div style="font-size:18px;font-weight:700;color:var(--gold);">Угадать карту</div>
+          <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
+        </div>
+        <input class="input" id="guess-search" placeholder="Поиск карты..." value="" style="height:44px;margin-bottom:8px;" />
+        <div class="segmented seg-4" id="guess-sort" style="margin-bottom:8px;">
+          <button class="seg-btn active" data-gsort="name">Название</button>
+          <button class="seg-btn" data-gsort="elixir">Эликсир</button>
+          <button class="seg-btn" data-gsort="rarity">Редкость</button>
+          <button class="seg-btn" data-gsort="type">По типу</button>
+        </div>
+        <div style="overflow-y:auto;flex:1;" id="guess-scroll">
+          <div class="deck-grid" id="guess-grid" style="margin-top:0;gap:8px;">
+            ${initialList
               .map(
                 (c) => `
-              <div class="glass-card clickable" data-guess-id="${esc(c.id)}" style="margin:0;padding:10px 12px;display:flex;align-items:center;gap:12px;">
-                <img src="${cardImgUrl(c)}" style="width:40px;height:50px;object-fit:contain;" />
-                <span style="font-weight:600;">${esc(c.name)}</span>
+              <div class="deck-item" data-card-id="${esc(c.id)}">
+                <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
+                <span>${esc(c.name)}</span>
               </div>
             `
               )
@@ -714,31 +862,43 @@ function openSpyGuessModal() {
           </div>
         </div>
       </div>
-    `;
-    document.getElementById("guess-close").onclick = () => (overlayRoot.innerHTML = "");
-    document.getElementById("guess-backdrop").onclick = (e) => {
-      if (e.target.id === "guess-backdrop") overlayRoot.innerHTML = "";
-    };
-    const s = document.getElementById("guess-search");
-    s.oninput = (e) => {
-      query = e.target.value;
-      const pos = e.target.selectionStart;
-      draw();
-      const again = document.getElementById("guess-search");
-      if (again) {
-        again.focus();
-        again.setSelectionRange(pos, pos);
-      }
-    };
-    document.getElementById("guess-list").onclick = (e) => {
-      const row = e.target.closest("[data-guess-id]");
-      if (!row) return;
-      const cid = row.dataset.guessId;
-      overlayRoot.innerHTML = "";
-      onlineGuessCard(cid);
-    };
+    </div>
+  `;
+
+  document.getElementById("guess-close").onclick = () => (overlayRoot.innerHTML = "");
+  document.getElementById("guess-backdrop").onclick = (e) => {
+    if (e.target.id === "guess-backdrop") overlayRoot.innerHTML = "";
   };
-  draw();
+
+  const scrollEl = document.getElementById("guess-scroll");
+  const gridEl = document.getElementById("guess-grid");
+  const applyGuessUpdate = () => {
+    const sorted = getSortedDeckCards(query, sortMode);
+    flipReorderDeckGrid(gridEl, sorted, sortMode, scrollEl);
+  };
+
+  document.getElementById("guess-search").oninput = (e) => {
+    query = e.target.value;
+    applyGuessUpdate();
+  };
+
+  document.getElementById("guess-sort").onclick = (e) => {
+    const btn = e.target.closest("[data-gsort]");
+    if (!btn) return;
+    sortMode = btn.dataset.gsort;
+    document.querySelectorAll("#guess-sort .seg-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.gsort === sortMode)
+    );
+    applyGuessUpdate();
+  };
+
+  gridEl.onclick = (e) => {
+    const item = e.target.closest(".deck-item");
+    if (!item) return;
+    const cid = item.dataset.cardId;
+    overlayRoot.innerHTML = "";
+    onlineGuessCard(cid);
+  };
 }
 
 // ------------------------------------------------------------------
@@ -894,17 +1054,30 @@ function renderPassCount() {
       <div class="glass-card">
         <div class="row-between" style="margin-bottom:10px;">
           <div style="font-weight:600;">⏱ Таймер раунда</div>
-          <div style="color:var(--gold);font-weight:700;font-size:13px;">${state.timerMinutes === 0 ? "Без таймера" : state.timerMinutes + " мин"}</div>
+          <div id="pass-timer-label" style="color:var(--gold);font-weight:700;font-size:13px;">${formatTimerLabel(state.timerSeconds)}</div>
         </div>
-        <div class="chips" style="margin-bottom:12px;">
+        <div class="chips">
           ${[0, 3, 5, 8, 10, 15]
             .map(
               (m) =>
-                `<button class="chip ${state.timerMinutes === m && !state.customTimerText ? "active" : ""}" data-time="${m}">${m === 0 ? "Без таймера" : m + " мин"}</button>`
+                `<button class="chip ${state.timerSeconds === m * 60 && !state.customMinText && !state.customSecText ? "active" : ""}" data-time="${m}">${m === 0 ? "Без таймера" : m + " мин"}</button>`
             )
             .join("")}
         </div>
-        <input class="input" id="custom-timer" inputmode="numeric" placeholder="Или введите своё время в минутах (0 = без таймера)" value="${esc(state.customTimerText)}" />
+        <div class="compact-time-row">
+          <span style="font-size:13px;color:var(--text-sec);">Своё время</span>
+          <div class="compact-time-boxes">
+            <div class="time-box">
+              <input id="pass-custom-min" inputmode="numeric" maxlength="3" placeholder="00" value="${esc(state.customMinText)}" />
+              <span>мин</span>
+            </div>
+            <span class="time-colon">:</span>
+            <div class="time-box">
+              <input id="pass-custom-sec" inputmode="numeric" maxlength="2" placeholder="00" value="${esc(state.customSecText)}" />
+              <span>сек</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       <button class="btn-gold" id="btn-next-names" style="margin-top:8px;">Далее — имена игроков →</button>
@@ -941,17 +1114,32 @@ function renderPassCount() {
   });
   appEl.querySelectorAll("[data-time]").forEach((btn) => {
     btn.onclick = () => {
-      state.timerMinutes = Number(btn.dataset.time);
-      state.customTimerText = "";
+      state.timerSeconds = Number(btn.dataset.time) * 60;
+      state.customMinText = "";
+      state.customSecText = "";
       render();
     };
   });
-  const ct = document.getElementById("custom-timer");
-  ct.oninput = (e) => {
-    const digits = e.target.value.replace(/\D/g, "").slice(0, 3);
-    state.customTimerText = digits;
-    state.timerMinutes = digits ? Math.min(120, Number(digits)) : 0;
-    e.target.value = digits;
+  const syncCustomPassTimer = () => {
+    const m = Math.min(120, Number(state.customMinText || 0));
+    const s = Math.min(59, Number(state.customSecText || 0));
+    state.timerSeconds = m * 60 + s;
+    const lbl = document.getElementById("pass-timer-label");
+    if (lbl) lbl.textContent = formatTimerLabel(state.timerSeconds);
+    appEl.querySelectorAll("[data-time]").forEach((b) => b.classList.remove("active"));
+  };
+  document.getElementById("pass-custom-min").oninput = (e) => {
+    const d = e.target.value.replace(/\D/g, "").slice(0, 3);
+    state.customMinText = d;
+    e.target.value = d;
+    syncCustomPassTimer();
+  };
+  document.getElementById("pass-custom-sec").oninput = (e) => {
+    let d = e.target.value.replace(/\D/g, "").slice(0, 2);
+    if (d && Number(d) > 59) d = "59";
+    state.customSecText = d;
+    e.target.value = d;
+    syncCustomPassTimer();
   };
   document.getElementById("btn-next-names").onclick = () => {
     syncNameInputs(state.playerCount);
@@ -1051,7 +1239,7 @@ function renderPassNames() {
 
     state.passRound = createRoundData(names, state.spyCount);
     state.cardFlipped = false;
-    state.remainingSec = state.timerMinutes * 60;
+    state.remainingSec = state.timerSeconds;
     state.timerPaused = false;
     state.route = "pass_reveal";
     render();
@@ -1160,7 +1348,7 @@ function renderPassPlay() {
 
       <div class="glass-card gold" style="text-align:center;padding:24px 18px;">
         ${
-          state.timerMinutes > 0
+          state.timerSeconds > 0
             ? `
             <span class="pill ${state.remainingSec <= 60 ? "crimson" : ""}" id="live-timer-pill">
               ${state.remainingSec === 0 ? "ВРЕМЯ ВЫШЛО!" : "ТАЙМЕР"}
@@ -1249,13 +1437,15 @@ function renderPassResult() {
   `;
 
   document.getElementById("back-home-res").onclick = () => {
-    state.route = "home";
-    render();
+    showExitConfirmModal(() => {
+      state.route = "home";
+      render();
+    });
   };
   document.getElementById("btn-again").onclick = () => {
     state.passRound = createRoundData(r.players.map((p) => p.name), state.spyCount);
     state.cardFlipped = false;
-    state.remainingSec = state.timerMinutes * 60;
+    state.remainingSec = state.timerSeconds;
     state.timerPaused = false;
     state.route = "pass_reveal";
     render();
@@ -1268,7 +1458,6 @@ function renderPassResult() {
 }
 
 function renderOnlineHub() {
-  const hasName = state.onlineName.trim().length > 0;
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
@@ -1282,19 +1471,19 @@ function renderOnlineHub() {
       ${state.onlineError ? `<div class="error-box">${esc(state.onlineError)}</div>` : ""}
 
       <p class="eyebrow">Профиль игрока</p>
-      <div class="glass-card gold">
-        <div style="font-weight:700;margin-bottom:4px;">👤 Ваше имя</div>
+      <div class="glass-card gold" id="online-name-card">
+        <div id="online-name-title" style="font-weight:700;margin-bottom:4px;">👤 Ваше имя</div>
         <div style="font-size:13px;color:var(--text-sec);margin-bottom:10px;">Сохраняется автоматически для всех онлайн-игр.</div>
         <input class="input" id="online-name" placeholder="Например: Артём" value="${esc(state.onlineName)}" />
       </div>
 
       <p class="eyebrow" style="margin-top:10px;">Выберите действие</p>
 
-      <button class="btn-gold" id="btn-create-room" ${state.onlineLoading || !hasName ? "disabled" : ""}>
+      <button class="btn-gold" id="btn-create-room" ${state.onlineLoading ? "disabled" : ""}>
         ${state.onlineLoading && !state.showJoinBox ? "Создание комнаты..." : "＋ Создать комнату"}
       </button>
 
-      <button class="btn-outline" id="btn-toggle-join" style="margin-top:12px;" ${state.onlineLoading || !hasName ? "disabled" : ""}>
+      <button class="btn-outline" id="btn-toggle-join" style="margin-top:12px;" ${state.onlineLoading ? "disabled" : ""}>
         🔑 Войти по коду
       </button>
 
@@ -1304,7 +1493,7 @@ function renderOnlineHub() {
           <div class="glass-card gold" style="margin-top:14px;">
             <div style="font-weight:600;margin-bottom:10px;">Введите 6-значный код</div>
             <input class="input code-input" id="online-code" maxlength="8" placeholder="K7M9PX" value="${esc(state.joinCode)}" />
-            <button class="btn-gold" id="btn-join-room" style="margin-top:12px;" ${state.onlineLoading || !hasName || state.joinCode.trim().length < 4 ? "disabled" : ""}>
+            <button class="btn-gold" id="btn-join-room" style="margin-top:12px;" ${state.onlineLoading || state.joinCode.trim().length < 4 ? "disabled" : ""}>
               ${state.onlineLoading ? "Подключение..." : "Войти в комнату"}
             </button>
           </div>
@@ -1319,37 +1508,73 @@ function renderOnlineHub() {
     state.route = "home";
     render();
   };
+
+  const nameCard = document.getElementById("online-name-card");
+  const nameTitle = document.getElementById("online-name-title");
   const nameInp = document.getElementById("online-name");
-  const updateBtns = () => {
-    const okName = state.onlineName.trim().length > 0;
-    const okCode = state.joinCode.trim().length >= 4;
-    const createBtn = document.getElementById("btn-create-room");
-    const toggleBtn = document.getElementById("btn-toggle-join");
-    const joinBtn = document.getElementById("btn-join-room");
-    if (createBtn) createBtn.disabled = state.onlineLoading || !okName;
-    if (toggleBtn) toggleBtn.disabled = state.onlineLoading || !okName;
-    if (joinBtn) joinBtn.disabled = state.onlineLoading || !okName || !okCode;
+
+  const triggerNameShake = () => {
+    if (navigator.vibrate) navigator.vibrate([25, 40, 25]);
+    if (nameCard) {
+      nameCard.classList.add("name-error-card");
+      nameCard.classList.remove("shake-anim");
+      void nameCard.offsetWidth;
+      nameCard.classList.add("shake-anim");
+    }
+    if (nameTitle) {
+      nameTitle.textContent = "👤 Введите ваше имя!";
+      nameTitle.style.color = "var(--crimson)";
+    }
+    if (nameInp) nameInp.focus();
+    setTimeout(() => {
+      if (state.onlineName.trim().length === 0 && nameCard) {
+        nameCard.classList.remove("shake-anim");
+      }
+    }, 400);
   };
+
+  const requireOnlineName = () => {
+    if (state.onlineName.trim().length > 0) return true;
+    triggerNameShake();
+    return false;
+  };
+
   nameInp.oninput = (e) => {
     state.onlineName = e.target.value;
     localStorage.setItem("spy_online_name", state.onlineName.trim());
-    updateBtns();
+    if (state.onlineName.trim().length > 0 && nameCard) {
+      nameCard.classList.remove("name-error-card", "shake-anim");
+      if (nameTitle) {
+        nameTitle.textContent = "👤 Ваше имя";
+        nameTitle.style.color = "";
+      }
+    }
   };
-  document.getElementById("btn-create-room").onclick = () => onlineCreateRoom();
+
+  document.getElementById("btn-create-room").onclick = () => {
+    if (requireOnlineName()) onlineCreateRoom();
+  };
   document.getElementById("btn-toggle-join").onclick = () => {
-    state.showJoinBox = !state.showJoinBox;
-    renderOnlineHub();
+    if (requireOnlineName()) {
+      state.showJoinBox = !state.showJoinBox;
+      renderOnlineHub();
+    }
   };
   const codeInp = document.getElementById("online-code");
   if (codeInp) {
     codeInp.oninput = (e) => {
       state.joinCode = e.target.value.toUpperCase();
       e.target.value = state.joinCode;
-      updateBtns();
+      const joinBtn = document.getElementById("btn-join-room");
+      if (joinBtn) joinBtn.disabled = state.onlineLoading || state.joinCode.trim().length < 4;
     };
   }
   const joinBtn = document.getElementById("btn-join-room");
-  if (joinBtn) joinBtn.onclick = () => onlineJoinRoom();
+  if (joinBtn) {
+    joinBtn.onclick = () => {
+      if (requireOnlineName()) onlineJoinRoom();
+    };
+  }
 }
 
 function renderOnlineRoom() {
@@ -1405,11 +1630,44 @@ function renderOnlineRoom() {
                 .join("")}
             </div>
           </div>
+          <div class="glass-card">
+            <div class="row-between" style="margin-bottom:10px;">
+              <div style="font-weight:600;">⏱ Таймер раунда</div>
+              <div id="online-timer-label" style="color:var(--gold);font-weight:700;font-size:13px;">${formatTimerLabel(r.timerSeconds || 0)}</div>
+            </div>
+            <div class="chips">
+              ${[0, 3, 5, 8, 10, 15]
+                .map(
+                  (m) =>
+                    `<button class="chip ${(r.timerSeconds || 0) === m * 60 ? "active" : ""}" data-otime="${m}">${m === 0 ? "Без таймера" : m + " мин"}</button>`
+                )
+                .join("")}
+            </div>
+            <div class="compact-time-row">
+              <span style="font-size:13px;color:var(--text-sec);">Своё время</span>
+              <div class="compact-time-boxes">
+                <div class="time-box">
+                  <input id="online-custom-min" inputmode="numeric" maxlength="3" placeholder="00" value="${(r.timerSeconds || 0) > 0 && ![180, 300, 480, 600, 900].includes(r.timerSeconds) ? Math.floor(r.timerSeconds / 60) : ""}" />
+                  <span>мин</span>
+                </div>
+                <span class="time-colon">:</span>
+                <div class="time-box">
+                  <input id="online-custom-sec" inputmode="numeric" maxlength="2" placeholder="00" value="${(r.timerSeconds || 0) > 0 && ![180, 300, 480, 600, 900].includes(r.timerSeconds) ? String(r.timerSeconds % 60).padStart(2, "0") : ""}" />
+                  <span>сек</span>
+                </div>
+              </div>
+            </div>
+          </div>
           <button class="btn-gold" id="btn-online-start" ${players.length < 3 ? "disabled" : ""}>
             ${players.length < 3 ? `Ожидание игроков (${players.length}/3)` : "▶ Начать раунд"}
           </button>
         `
-          : `<div class="glass-card" style="text-align:center;color:var(--text-sec);">Ожидаем, пока организатор начнёт раунд...</div>`
+          : `
+          <div class="glass-card" style="text-align:center;color:var(--text-sec);">
+            <div>Ожидаем, пока организатор начнёт раунд...</div>
+            <div style="margin-top:10px;"><span class="pill">Таймер: ${formatTimerLabel(r.timerSeconds || 0)}</span></div>
+          </div>
+        `
       }
     `;
   } else if (r.phase === "PLAYING") {
@@ -1417,9 +1675,15 @@ function renderOnlineRoom() {
     const allies = isSpy
       ? players.filter((p) => (r.spyIds || []).includes(p.id) && p.id !== state.myPlayerId).map((p) => p.name)
       : [];
+    const remSec = r.timerEndsAt > 0 ? Math.max(0, Math.floor((r.timerEndsAt - Date.now()) / 1000)) : 0;
     bodyHtml = `
-      <div style="text-align:center;margin-bottom:14px;">
+      <div style="text-align:center;margin-bottom:14px;display:flex;flex-direction:column;align-items:center;gap:8px;">
         <span class="pill">ПЕРВЫМ ХОДИТ: ${esc(r.firstPlayerName)}</span>
+        ${
+          (r.timerSeconds || 0) > 0 && r.timerEndsAt > 0
+            ? `<span class="pill ${remSec <= 60 ? "crimson" : ""}" id="online-live-timer">${remSec === 0 ? "ВРЕМЯ ВЫШЛО! 00:00" : `ТАЙМЕР: ${formatMMSS(remSec)}`}</span>`
+            : ""
+        }
       </div>
       <div class="flip-scene" id="online-flip-scene">
         <div class="flip-card ${state.onlineCardFlipped ? "flipped" : ""}" id="online-flip-card">
@@ -1518,7 +1782,21 @@ function renderOnlineRoom() {
     </div>
   `;
 
-  document.getElementById("online-leave").onclick = () => onlineLeaveRoom();
+  document.getElementById("online-leave").onclick = () => {
+    if (r.phase === "FINISHED") {
+      showExitConfirmModal(() => {
+        onlineLeaveRoom();
+        state.route = "home";
+        render();
+      });
+    } else {
+      onlineLeaveRoom();
+    }
+  };
+
+  if (r.phase === "PLAYING" && r.timerEndsAt > 0) {
+    startOnlineCountdownTick();
+  }
 
   const copyCard = document.getElementById("copy-code-card");
   if (copyCard) {
@@ -1533,6 +1811,36 @@ function renderOnlineRoom() {
   appEl.querySelectorAll("[data-ospy]").forEach((btn) => {
     btn.onclick = () => onlineSetSpies(Number(btn.dataset.ospy));
   });
+  appEl.querySelectorAll("[data-otime]").forEach((btn) => {
+    btn.onclick = () => {
+      const sec = Number(btn.dataset.otime) * 60;
+      onlineSetTimer(sec);
+      renderOnlineRoom();
+    };
+  });
+  const oMin = document.getElementById("online-custom-min");
+  const oSec = document.getElementById("online-custom-sec");
+  if (oMin && oSec) {
+    const syncOnlineCustom = () => {
+      const m = Math.min(120, Number(oMin.value || 0));
+      const s = Math.min(59, Number(oSec.value || 0));
+      const total = m * 60 + s;
+      const lbl = document.getElementById("online-timer-label");
+      if (lbl) lbl.textContent = formatTimerLabel(total);
+      appEl.querySelectorAll("[data-otime]").forEach((b) => b.classList.remove("active"));
+      onlineSetTimer(total);
+    };
+    oMin.oninput = () => {
+      oMin.value = oMin.value.replace(/\D/g, "").slice(0, 3);
+      syncOnlineCustom();
+    };
+    oSec.oninput = () => {
+      let d = oSec.value.replace(/\D/g, "").slice(0, 2);
+      if (d && Number(d) > 59) d = "59";
+      oSec.value = d;
+      syncOnlineCustom();
+    };
+  }
   appEl.querySelectorAll("[data-kick-id]").forEach((btn) => {
     btn.onclick = () => onlineKickPlayer(btn.dataset.kickId);
   });
@@ -1585,21 +1893,23 @@ function renderDeck() {
         </div>
       </div>
       <input class="input" id="deck-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
-      <div class="segmented" style="margin-top:10px;" id="deck-sort">
+      <div class="segmented seg-4" style="margin-top:10px;" id="deck-sort">
         <button class="seg-btn ${state.deckSort === "name" ? "active" : ""}" data-dsort="name">Название</button>
         <button class="seg-btn ${state.deckSort === "elixir" ? "active" : ""}" data-dsort="elixir">Эликсир</button>
         <button class="seg-btn ${state.deckSort === "rarity" ? "active" : ""}" data-dsort="rarity">Редкость</button>
+        <button class="seg-btn ${state.deckSort === "type" ? "active" : ""}" data-dsort="type">По типу</button>
       </div>
       <div class="deck-grid" id="deck-grid">
         ${list
-          .map(
-            (c) => `
-          <div class="deck-item" data-card-id="${esc(c.id)}" style="${state.deckSort === "rarity" ? `border-color:${rarityBorderCss(c.rarity)};` : ""}">
+          .map((c) => {
+            const bc = cardItemBorderCss(c, state.deckSort);
+            return `
+          <div class="deck-item" data-card-id="${esc(c.id)}" style="${bc ? `border-color:${bc};` : ""}">
             <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
             <span>${esc(c.name)}</span>
           </div>
-        `
-          )
+        `;
+          })
           .join("")}
       </div>
     </div>

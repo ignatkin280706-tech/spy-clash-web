@@ -7,7 +7,11 @@
     "elixirLabel": "5",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": []
   },
   {
     "id": "Адская гончая",
@@ -17,7 +21,11 @@
     "elixirLabel": "7",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Арбалет",
@@ -27,7 +35,11 @@
     "elixirLabel": "6",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": []
   },
   {
     "id": "Армия скелетов",
@@ -37,7 +49,18 @@
     "elixirLabel": "3",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Армия скелетов",
+        "file": "evo_skeleton-army.png"
+      }
+    ]
   },
   {
     "id": "Банда гоблинов",
@@ -47,7 +70,11 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Бандитка",
@@ -57,7 +84,11 @@
     "elixirLabel": "3",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Башня-бомбежка",
@@ -67,7 +98,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": []
   },
   {
     "id": "Бездна",
@@ -77,7 +112,11 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Берсеркша",
@@ -87,7 +126,18 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Берсеркша-герой",
+        "file": "hero_berserker.png"
+      }
+    ]
   },
   {
     "id": "Боевой таран",
@@ -97,7 +147,18 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Боевой таран",
+        "file": "evo_battle-ram.png"
+      }
+    ]
   },
   {
     "id": "Бочка со скелетами",
@@ -107,7 +168,18 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Бочка со скелетами",
+        "file": "evo_skeleton-barrel.png"
+      }
+    ]
   },
   {
     "id": "Бревно",
@@ -117,7 +189,11 @@
     "elixirLabel": "2",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Валькирия",
@@ -127,7 +203,24 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Валькирия",
+        "file": "evo_valkyrie.png"
+      },
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Валькирия-герой",
+        "file": "hero_valkyrie.png"
+      }
+    ]
   },
   {
     "id": "Варварская бочка",
@@ -137,7 +230,18 @@
     "elixirLabel": "2",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Варварская бочка-герой",
+        "file": "hero_barbarian-barrel.png"
+      }
+    ]
   },
   {
     "id": "Варвары",
@@ -147,7 +251,18 @@
     "elixirLabel": "5",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Варвары",
+        "file": "evo_barbarians.png"
+      }
+    ]
   },
   {
     "id": "Ведьма",
@@ -157,7 +272,18 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Ведьма",
+        "file": "evo_witch.png"
+      }
+    ]
   },
   {
     "id": "Ведьмина бабушка",
@@ -167,7 +293,11 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Всадник на кабане",
@@ -177,7 +307,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Всадница на баране",
@@ -187,7 +321,11 @@
     "elixirLabel": "5",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Вышибала",
@@ -197,7 +335,18 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Вышибала-герой",
+        "file": "hero_bowler.png"
+      }
+    ]
   },
   {
     "id": "Гигант",
@@ -207,7 +356,24 @@
     "elixirLabel": "5",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Гигант",
+        "file": "evo_giant.png"
+      },
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Гигант-герой",
+        "file": "hero_giant.png"
+      }
+    ]
   },
   {
     "id": "Гигантский скелет",
@@ -217,7 +383,11 @@
     "elixirLabel": "6",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Гигантский снежок",
@@ -227,7 +397,18 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Гигантский снежок",
+        "file": "evo_giant-snowball.png"
+      }
+    ]
   },
   {
     "id": "Главная бандитка",
@@ -237,7 +418,11 @@
     "elixirLabel": "6",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Гоблин с дротиками",
@@ -247,7 +432,18 @@
     "elixirLabel": "3",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Гоблин с дротиками",
+        "file": "evo_dart-goblin.png"
+      }
+    ]
   },
   {
     "id": "Гоблин-гигант",
@@ -257,7 +453,18 @@
     "elixirLabel": "6",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Гоблин-гигант",
+        "file": "evo_goblin-giant.png"
+      }
+    ]
   },
   {
     "id": "Гоблин-подрывник",
@@ -267,7 +474,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Гоблинская бочка",
@@ -277,7 +488,18 @@
     "elixirLabel": "3",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Гоблинская бочка",
+        "file": "evo_goblin-barrel.png"
+      }
+    ]
   },
   {
     "id": "Гоблинская машина",
@@ -287,7 +509,11 @@
     "elixirLabel": "5",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Гоблинский бур",
@@ -297,7 +523,18 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Гоблинский бур",
+        "file": "evo_goblin-drill.png"
+      }
+    ]
   },
   {
     "id": "Гоблинштейн",
@@ -307,7 +544,11 @@
     "elixirLabel": "5",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Гоблины-копейщики",
@@ -317,7 +558,11 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Гоблины",
@@ -327,7 +572,18 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Гоблины-герой",
+        "file": "hero_goblins.png"
+      }
+    ]
   },
   {
     "id": "Голем",
@@ -337,7 +593,11 @@
     "elixirLabel": "8",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Громовержец",
@@ -347,7 +607,18 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Громовержец-герой",
+        "file": "hero_electro-wizard.png"
+      }
+    ]
   },
   {
     "id": "Дракончик",
@@ -357,7 +628,18 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Дракончик",
+        "file": "evo_baby-dragon.png"
+      }
+    ]
   },
   {
     "id": "Дровосек",
@@ -367,7 +649,18 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Дровосек",
+        "file": "evo_lumberjack.png"
+      }
+    ]
   },
   {
     "id": "Дух исцеления",
@@ -377,7 +670,11 @@
     "elixirLabel": "1",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Заморозка",
@@ -387,7 +684,11 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Землетрясение",
@@ -397,7 +698,11 @@
     "elixirLabel": "3",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Зеркало",
@@ -407,7 +712,18 @@
     "elixirLabel": "?",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Зеркало",
+        "file": "evo_mirror.png"
+      }
+    ]
   },
   {
     "id": "Золотой рыцарь",
@@ -417,7 +733,11 @@
     "elixirLabel": "4",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Императрица духов",
@@ -427,7 +747,11 @@
     "elixirLabel": "6",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Кладбище",
@@ -437,7 +761,11 @@
     "elixirLabel": "5",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Клетка с гоблином",
@@ -447,7 +775,18 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Клетка с гоблином",
+        "file": "evo_goblin-cage.png"
+      }
+    ]
   },
   {
     "id": "Клон",
@@ -457,7 +796,11 @@
     "elixirLabel": "3",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Колдун",
@@ -467,7 +810,24 @@
     "elixirLabel": "5",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Колдун",
+        "file": "evo_wizard.png"
+      },
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Колдун-герой",
+        "file": "hero_wizard.png"
+      }
+    ]
   },
   {
     "id": "Королева лучниц",
@@ -477,7 +837,18 @@
     "elixirLabel": "5",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Королева лучниц",
+        "file": "evo_archer-queen.png"
+      }
+    ]
   },
   {
     "id": "Королевская почта",
@@ -487,7 +858,11 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Королевские кабаны",
@@ -497,7 +872,18 @@
     "elixirLabel": "5",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Королевские кабаны",
+        "file": "evo_royal-hogs.png"
+      }
+    ]
   },
   {
     "id": "Королевские рекруты",
@@ -507,7 +893,18 @@
     "elixirLabel": "7",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Королевские рекруты",
+        "file": "evo_royal-recruits.png"
+      }
+    ]
   },
   {
     "id": "Королевский гигант",
@@ -517,7 +914,18 @@
     "elixirLabel": "6",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Королевский гигант",
+        "file": "evo_royal-giant.png"
+      }
+    ]
   },
   {
     "id": "Королевский призрак",
@@ -527,7 +935,18 @@
     "elixirLabel": "3",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Королевский призрак",
+        "file": "evo_royal-ghost.png"
+      }
+    ]
   },
   {
     "id": "Король варваров",
@@ -537,7 +956,11 @@
     "elixirLabel": "7",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Король скелетов",
@@ -547,7 +970,11 @@
     "elixirLabel": "4",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Костяные драконы",
@@ -557,7 +984,11 @@
     "elixirLabel": "4",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Ледяной голем",
@@ -567,7 +998,18 @@
     "elixirLabel": "2",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Ледяной голем-герой",
+        "file": "hero_ice-golem.png"
+      }
+    ]
   },
   {
     "id": "Ледяной дух",
@@ -577,7 +1019,18 @@
     "elixirLabel": "1",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Ледяной дух",
+        "file": "evo_ice-spirit.png"
+      }
+    ]
   },
   {
     "id": "Ледяной колдун",
@@ -587,7 +1040,18 @@
     "elixirLabel": "3",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Ледяной колдун-герой",
+        "file": "hero_ice-wizard.png"
+      }
+    ]
   },
   {
     "id": "Летучие мыши",
@@ -597,7 +1061,18 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Летучие мыши",
+        "file": "evo_bats.png"
+      }
+    ]
   },
   {
     "id": "Летучка",
@@ -607,7 +1082,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Лоза",
@@ -617,7 +1096,11 @@
     "elixirLabel": "3",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Лучницы",
@@ -627,7 +1110,18 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Лучницы",
+        "file": "evo_archers.png"
+      }
+    ]
   },
   {
     "id": "Магический лучник",
@@ -637,7 +1131,18 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Магический лучник-герой",
+        "file": "hero_magic-archer.png"
+      }
+    ]
   },
   {
     "id": "Маленький принц",
@@ -647,7 +1152,11 @@
     "elixirLabel": "3",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Мегаминьон",
@@ -657,7 +1166,18 @@
     "elixirLabel": "3",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Мегаминьон-герой",
+        "file": "hero_mega-minion.png"
+      }
+    ]
   },
   {
     "id": "Мегарыцарь",
@@ -667,7 +1187,18 @@
     "elixirLabel": "7",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Мегарыцарь",
+        "file": "evo_mega-knight.png"
+      }
+    ]
   },
   {
     "id": "Мини-генераторы",
@@ -677,7 +1208,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Мини-П.Е.К.К.А.",
@@ -687,7 +1222,18 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Мини-П.Е.К.К.А.-герой",
+        "file": "hero_mini-pekka.png"
+      }
+    ]
   },
   {
     "id": "Миньон-гигант",
@@ -697,7 +1243,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Миньоны",
@@ -707,7 +1257,11 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Молния",
@@ -717,7 +1271,11 @@
     "elixirLabel": "6",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Монах",
@@ -727,7 +1285,11 @@
     "elixirLabel": "5",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Мортира",
@@ -737,7 +1299,18 @@
     "elixirLabel": "4",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Мортира",
+        "file": "evo_mortar.png"
+      }
+    ]
   },
   {
     "id": "Мушкетер",
@@ -747,7 +1320,24 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Мушкетер",
+        "file": "evo_musketeer.png"
+      },
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Мушкетер-герой",
+        "file": "hero_musketeer.png"
+      }
+    ]
   },
   {
     "id": "Надгробие",
@@ -757,7 +1347,18 @@
     "elixirLabel": "3",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Надгробие-герой",
+        "file": "hero_tombstone.png"
+      }
+    ]
   },
   {
     "id": "Ночная ведьма",
@@ -767,7 +1368,11 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Огненная лучница",
@@ -777,7 +1382,18 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Огненная лучница",
+        "file": "evo_firecracker.png"
+      }
+    ]
   },
   {
     "id": "Огненный дух",
@@ -787,7 +1403,11 @@
     "elixirLabel": "1",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Огненный шар",
@@ -797,7 +1417,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Орда миньонов",
@@ -807,7 +1431,18 @@
     "elixirLabel": "5",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Орда миньонов",
+        "file": "evo_minion-horde.png"
+      }
+    ]
   },
   {
     "id": "Охотник",
@@ -817,7 +1452,18 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Охотник",
+        "file": "evo_hunter.png"
+      }
+    ]
   },
   {
     "id": "П.Е.К.К.А.",
@@ -827,7 +1473,18 @@
     "elixirLabel": "7",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво П.Е.К.К.А.",
+        "file": "evo_pekka.png"
+      }
+    ]
   },
   {
     "id": "Палач",
@@ -837,7 +1494,18 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Палач",
+        "file": "evo_executioner.png"
+      }
+    ]
   },
   {
     "id": "Печь",
@@ -847,7 +1515,18 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Печь",
+        "file": "evo_furnace.png"
+      }
+    ]
   },
   {
     "id": "Пламенный дракон",
@@ -857,7 +1536,18 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Пламенный дракон",
+        "file": "evo_inferno-dragon.png"
+      }
+    ]
   },
   {
     "id": "Повозка с пушкой",
@@ -867,7 +1557,11 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Подозрительный куст",
@@ -877,7 +1571,11 @@
     "elixirLabel": "2",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Подрывник",
@@ -887,7 +1585,18 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Подрывник",
+        "file": "evo_bomber.png"
+      }
+    ]
   },
   {
     "id": "Принц",
@@ -897,7 +1606,11 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Принцесса",
@@ -907,7 +1620,18 @@
     "elixirLabel": "3",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Принцесса",
+        "file": "evo_princess.png"
+      }
+    ]
   },
   {
     "id": "Проклятие гоблинов",
@@ -917,7 +1641,11 @@
     "elixirLabel": "2",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Пушка",
@@ -927,7 +1655,18 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Пушка",
+        "file": "evo_cannon.png"
+      }
+    ]
   },
   {
     "id": "Разбойники",
@@ -937,7 +1676,11 @@
     "elixirLabel": "5",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Разряд",
@@ -947,7 +1690,18 @@
     "elixirLabel": "2",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Разряд",
+        "file": "evo_zap.png"
+      }
+    ]
   },
   {
     "id": "Ракета",
@@ -957,7 +1711,11 @@
     "elixirLabel": "6",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Ронин",
@@ -967,7 +1725,11 @@
     "elixirLabel": "5",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Руническая гигантша",
@@ -977,7 +1739,11 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Рыбак",
@@ -987,7 +1753,11 @@
     "elixirLabel": "3",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Рыцарь",
@@ -997,7 +1767,24 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Рыцарь",
+        "file": "evo_knight.png"
+      },
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Рыцарь-герой",
+        "file": "hero_knight.png"
+      }
+    ]
   },
   {
     "id": "Сборщик эликсира",
@@ -1007,7 +1794,11 @@
     "elixirLabel": "6",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": []
   },
   {
     "id": "Скелеты",
@@ -1017,7 +1808,18 @@
     "elixirLabel": "1",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Скелеты",
+        "file": "evo_skeletons.png"
+      }
+    ]
   },
   {
     "id": "Спарки",
@@ -1027,7 +1829,11 @@
     "elixirLabel": "6",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Стенобои",
@@ -1037,7 +1843,18 @@
     "elixirLabel": "2",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Стенобои",
+        "file": "evo_wall-breakers.png"
+      }
+    ]
   },
   {
     "id": "Стражи",
@@ -1047,7 +1864,11 @@
     "elixirLabel": "3",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Стрелы",
@@ -1057,7 +1878,11 @@
     "elixirLabel": "3",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Темный принц",
@@ -1067,7 +1892,18 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Темный принц-герой",
+        "file": "hero_dark-prince.png"
+      }
+    ]
   },
   {
     "id": "Тесла",
@@ -1077,7 +1913,18 @@
     "elixirLabel": "4",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Тесла",
+        "file": "evo_tesla.png"
+      }
+    ]
   },
   {
     "id": "Торнадо",
@@ -1087,7 +1934,11 @@
     "elixirLabel": "3",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Три мушкетера",
@@ -1097,7 +1948,11 @@
     "elixirLabel": "9",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Феникс",
@@ -1107,7 +1962,11 @@
     "elixirLabel": "4",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Хижина варваров",
@@ -1117,7 +1976,11 @@
     "elixirLabel": "6",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": []
   },
   {
     "id": "Хижина гоблинов",
@@ -1127,7 +1990,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "building",
+    "typeLabel": "Здание",
+    "typeRank": 1,
+    "variants": []
   },
   {
     "id": "Целительница-воин",
@@ -1137,7 +2004,11 @@
     "elixirLabel": "4",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Шар",
@@ -1147,7 +2018,18 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "hero",
+        "label": "Герой",
+        "name": "Шар-герой",
+        "file": "hero_balloon.png"
+      }
+    ]
   },
   {
     "id": "Шахтер",
@@ -1157,7 +2039,11 @@
     "elixirLabel": "3",
     "rarity": "legendary",
     "rarityLabel": "Легендарная",
-    "rarityRank": 3
+    "rarityRank": 3,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Шустрый шахтер",
@@ -1167,7 +2053,11 @@
     "elixirLabel": "4",
     "rarity": "champion",
     "rarityLabel": "Чемпион",
-    "rarityRank": 4
+    "rarityRank": 4,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Электрический дух",
@@ -1177,7 +2067,11 @@
     "elixirLabel": "1",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Электрогигант",
@@ -1187,7 +2081,18 @@
     "elixirLabel": "7",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Электрогигант",
+        "file": "evo_electro-giant.png"
+      }
+    ]
   },
   {
     "id": "Электродракон",
@@ -1197,7 +2102,18 @@
     "elixirLabel": "5",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Электродракон",
+        "file": "evo_electro-dragon.png"
+      }
+    ]
   },
   {
     "id": "Эликсирный голем",
@@ -1207,7 +2123,11 @@
     "elixirLabel": "3",
     "rarity": "rare",
     "rarityLabel": "Редкая",
-    "rarityRank": 1
+    "rarityRank": 1,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": []
   },
   {
     "id": "Элитные варвары",
@@ -1217,7 +2137,18 @@
     "elixirLabel": "6",
     "rarity": "common",
     "rarityLabel": "Обычная",
-    "rarityRank": 0
+    "rarityRank": 0,
+    "cardType": "troop",
+    "typeLabel": "Воин",
+    "typeRank": 0,
+    "variants": [
+      {
+        "kind": "evo",
+        "label": "Эволюция",
+        "name": "Эво Элитные варвары",
+        "file": "evo_elite-barbarians.png"
+      }
+    ]
   },
   {
     "id": "Яд",
@@ -1227,7 +2158,11 @@
     "elixirLabel": "4",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   },
   {
     "id": "Ярость",
@@ -1237,6 +2172,10 @@
     "elixirLabel": "2",
     "rarity": "epic",
     "rarityLabel": "Эпическая",
-    "rarityRank": 2
+    "rarityRank": 2,
+    "cardType": "spell",
+    "typeLabel": "Заклинание",
+    "typeRank": 2,
+    "variants": []
   }
 ]
