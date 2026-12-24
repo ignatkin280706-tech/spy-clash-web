@@ -2,621 +2,1241 @@
   {
     "id": "Адская башня",
     "name": "Адская башня",
-    "file": "Адская башня.png"
+    "file": "Адская башня.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Адская гончая",
     "name": "Адская гончая",
-    "file": "Адская гончая.png"
+    "file": "Адская гончая.png",
+    "elixir": 7,
+    "elixirLabel": "7",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Арбалет",
     "name": "Арбалет",
-    "file": "Арбалет.png"
+    "file": "Арбалет.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Армия скелетов",
     "name": "Армия скелетов",
-    "file": "Армия скелетов.png"
+    "file": "Армия скелетов.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Банда гоблинов",
     "name": "Банда гоблинов",
-    "file": "Банда гоблинов.png"
+    "file": "Банда гоблинов.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Бандитка",
     "name": "Бандитка",
-    "file": "Бандитка.png"
+    "file": "Бандитка.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Башня-бомбежка",
     "name": "Башня-бомбежка",
-    "file": "Башня-бомбежка.png"
+    "file": "Башня-бомбежка.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Бездна",
     "name": "Бездна",
-    "file": "Бездна.png"
+    "file": "Бездна.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Берсеркша",
     "name": "Берсеркша",
-    "file": "Берсеркша.png"
+    "file": "Берсеркша.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Боевой таран",
     "name": "Боевой таран",
-    "file": "Боевой таран.png"
+    "file": "Боевой таран.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Бочка со скелетами",
     "name": "Бочка со скелетами",
-    "file": "Бочка со скелетами.png"
+    "file": "Бочка со скелетами.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Бревно",
     "name": "Бревно",
-    "file": "Бревно.png"
+    "file": "Бревно.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Валькирия",
     "name": "Валькирия",
-    "file": "Валькирия.png"
+    "file": "Валькирия.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Варварская бочка",
     "name": "Варварская бочка",
-    "file": "Варварская бочка.png"
+    "file": "Варварская бочка.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Варвары",
     "name": "Варвары",
-    "file": "Варвары.png"
+    "file": "Варвары.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Ведьма",
     "name": "Ведьма",
-    "file": "Ведьма.png"
+    "file": "Ведьма.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Ведьмина бабушка",
     "name": "Ведьмина бабушка",
-    "file": "Ведьмина бабушка.png"
+    "file": "Ведьмина бабушка.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Всадник на кабане",
     "name": "Всадник на кабане",
-    "file": "Всадник на кабане.png"
+    "file": "Всадник на кабане.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Всадница на баране",
     "name": "Всадница на баране",
-    "file": "Всадница на баране.png"
+    "file": "Всадница на баране.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Вышибала",
     "name": "Вышибала",
-    "file": "Вышибала.png"
+    "file": "Вышибала.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Гигант",
     "name": "Гигант",
-    "file": "Гигант.png"
+    "file": "Гигант.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Гигантский скелет",
     "name": "Гигантский скелет",
-    "file": "Гигантский скелет.png"
+    "file": "Гигантский скелет.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Гигантский снежок",
     "name": "Гигантский снежок",
-    "file": "Гигантский снежок.png"
+    "file": "Гигантский снежок.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Главная бандитка",
     "name": "Главная бандитка",
-    "file": "Главная бандитка.png"
+    "file": "Главная бандитка.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Гоблин с дротиками",
     "name": "Гоблин с дротиками",
-    "file": "Гоблин с дротиками.png"
+    "file": "Гоблин с дротиками.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Гоблин-гигант",
     "name": "Гоблин-гигант",
-    "file": "Гоблин-гигант.png"
+    "file": "Гоблин-гигант.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Гоблин-подрывник",
     "name": "Гоблин-подрывник",
-    "file": "Гоблин-подрывник.png"
+    "file": "Гоблин-подрывник.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Гоблинская бочка",
     "name": "Гоблинская бочка",
-    "file": "Гоблинская бочка.png"
+    "file": "Гоблинская бочка.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Гоблинская машина",
     "name": "Гоблинская машина",
-    "file": "Гоблинская машина.png"
+    "file": "Гоблинская машина.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Гоблинский бур",
     "name": "Гоблинский бур",
-    "file": "Гоблинский бур.png"
+    "file": "Гоблинский бур.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Гоблинштейн",
     "name": "Гоблинштейн",
-    "file": "Гоблинштейн.png"
+    "file": "Гоблинштейн.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Гоблины-копейщики",
     "name": "Гоблины-копейщики",
-    "file": "Гоблины-копейщики.png"
+    "file": "Гоблины-копейщики.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Гоблины",
     "name": "Гоблины",
-    "file": "Гоблины.png"
+    "file": "Гоблины.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Голем",
     "name": "Голем",
-    "file": "Голем.png"
+    "file": "Голем.png",
+    "elixir": 8,
+    "elixirLabel": "8",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Громовержец",
     "name": "Громовержец",
-    "file": "Громовержец.png"
+    "file": "Громовержец.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Дракончик",
     "name": "Дракончик",
-    "file": "Дракончик.png"
+    "file": "Дракончик.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Дровосек",
     "name": "Дровосек",
-    "file": "Дровосек.png"
+    "file": "Дровосек.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Дух исцеления",
     "name": "Дух исцеления",
-    "file": "Дух исцеления.png"
+    "file": "Дух исцеления.png",
+    "elixir": 1,
+    "elixirLabel": "1",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Заморозка",
     "name": "Заморозка",
-    "file": "Заморозка.png"
+    "file": "Заморозка.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Землетрясение",
     "name": "Землетрясение",
-    "file": "Землетрясение.png"
+    "file": "Землетрясение.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Зеркало",
     "name": "Зеркало",
-    "file": "Зеркало.png"
+    "file": "Зеркало.png",
+    "elixir": 99,
+    "elixirLabel": "?",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Золотой рыцарь",
     "name": "Золотой рыцарь",
-    "file": "Золотой рыцарь.png"
+    "file": "Золотой рыцарь.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Императрица духов",
     "name": "Императрица духов",
-    "file": "Императрица духов.png"
+    "file": "Императрица духов.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Кладбище",
     "name": "Кладбище",
-    "file": "Кладбище.png"
+    "file": "Кладбище.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Клетка с гоблином",
     "name": "Клетка с гоблином",
-    "file": "Клетка с гоблином.png"
+    "file": "Клетка с гоблином.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Клон",
     "name": "Клон",
-    "file": "Клон.png"
+    "file": "Клон.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Колдун",
     "name": "Колдун",
-    "file": "Колдун.png"
+    "file": "Колдун.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Королева лучниц",
     "name": "Королева лучниц",
-    "file": "Королева лучниц.png"
+    "file": "Королева лучниц.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Королевская почта",
     "name": "Королевская почта",
-    "file": "Королевская почта.png"
+    "file": "Королевская почта.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Королевские кабаны",
     "name": "Королевские кабаны",
-    "file": "Королевские кабаны.png"
+    "file": "Королевские кабаны.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Королевские рекруты",
     "name": "Королевские рекруты",
-    "file": "Королевские рекруты.png"
+    "file": "Королевские рекруты.png",
+    "elixir": 7,
+    "elixirLabel": "7",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Королевский гигант",
     "name": "Королевский гигант",
-    "file": "Королевский гигант.png"
+    "file": "Королевский гигант.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Королевский призрак",
     "name": "Королевский призрак",
-    "file": "Королевский призрак.png"
+    "file": "Королевский призрак.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Король варваров",
     "name": "Король варваров",
-    "file": "Король варваров.png"
+    "file": "Король варваров.png",
+    "elixir": 7,
+    "elixirLabel": "7",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Король скелетов",
     "name": "Король скелетов",
-    "file": "Король скелетов.png"
+    "file": "Король скелетов.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Костяные драконы",
     "name": "Костяные драконы",
-    "file": "Костяные драконы.png"
+    "file": "Костяные драконы.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Ледяной голем",
     "name": "Ледяной голем",
-    "file": "Ледяной голем.png"
+    "file": "Ледяной голем.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Ледяной дух",
     "name": "Ледяной дух",
-    "file": "Ледяной дух.png"
+    "file": "Ледяной дух.png",
+    "elixir": 1,
+    "elixirLabel": "1",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Ледяной колдун",
     "name": "Ледяной колдун",
-    "file": "Ледяной колдун.png"
+    "file": "Ледяной колдун.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Летучие мыши",
     "name": "Летучие мыши",
-    "file": "Летучие мыши.png"
+    "file": "Летучие мыши.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Летучка",
     "name": "Летучка",
-    "file": "Летучка.png"
+    "file": "Летучка.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Лоза",
     "name": "Лоза",
-    "file": "Лоза.png"
+    "file": "Лоза.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Лучницы",
     "name": "Лучницы",
-    "file": "Лучницы.png"
+    "file": "Лучницы.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Магический лучник",
     "name": "Магический лучник",
-    "file": "Магический лучник.png"
+    "file": "Магический лучник.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Маленький принц",
     "name": "Маленький принц",
-    "file": "Маленький принц.png"
+    "file": "Маленький принц.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Мегаминьон",
     "name": "Мегаминьон",
-    "file": "Мегаминьон.png"
+    "file": "Мегаминьон.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Мегарыцарь",
     "name": "Мегарыцарь",
-    "file": "Мегарыцарь.png"
+    "file": "Мегарыцарь.png",
+    "elixir": 7,
+    "elixirLabel": "7",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Мини-генераторы",
     "name": "Мини-генераторы",
-    "file": "Мини-генераторы.png"
+    "file": "Мини-генераторы.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Мини-П.Е.К.К.А.",
     "name": "Мини-П.Е.К.К.А.",
-    "file": "Мини-П.Е.К.К.А..png"
+    "file": "Мини-П.Е.К.К.А..png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Миньон-гигант",
     "name": "Миньон-гигант",
-    "file": "Миньон-гигант.png"
+    "file": "Миньон-гигант.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Миньоны",
     "name": "Миньоны",
-    "file": "Миньоны.png"
+    "file": "Миньоны.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Молния",
     "name": "Молния",
-    "file": "Молния.png"
+    "file": "Молния.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Монах",
     "name": "Монах",
-    "file": "Монах.png"
+    "file": "Монах.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Мортира",
     "name": "Мортира",
-    "file": "Мортира.png"
+    "file": "Мортира.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Мушкетер",
     "name": "Мушкетер",
-    "file": "Мушкетер.png"
+    "file": "Мушкетер.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Надгробие",
     "name": "Надгробие",
-    "file": "Надгробие.png"
+    "file": "Надгробие.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Ночная ведьма",
     "name": "Ночная ведьма",
-    "file": "Ночная ведьма.png"
+    "file": "Ночная ведьма.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Огненная лучница",
     "name": "Огненная лучница",
-    "file": "Огненная лучница.png"
+    "file": "Огненная лучница.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Огненный дух",
     "name": "Огненный дух",
-    "file": "Огненный дух.png"
+    "file": "Огненный дух.png",
+    "elixir": 1,
+    "elixirLabel": "1",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Огненный шар",
     "name": "Огненный шар",
-    "file": "Огненный шар.png"
+    "file": "Огненный шар.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Орда миньонов",
     "name": "Орда миньонов",
-    "file": "Орда миньонов.png"
+    "file": "Орда миньонов.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Охотник",
     "name": "Охотник",
-    "file": "Охотник.png"
+    "file": "Охотник.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "П.Е.К.К.А.",
     "name": "П.Е.К.К.А.",
-    "file": "П.Е.К.К.А..png"
+    "file": "П.Е.К.К.А..png",
+    "elixir": 7,
+    "elixirLabel": "7",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Палач",
     "name": "Палач",
-    "file": "Палач.png"
+    "file": "Палач.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Печь",
     "name": "Печь",
-    "file": "Печь.png"
+    "file": "Печь.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Пламенный дракон",
     "name": "Пламенный дракон",
-    "file": "Пламенный дракон.png"
+    "file": "Пламенный дракон.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Повозка с пушкой",
     "name": "Повозка с пушкой",
-    "file": "Повозка с пушкой.png"
+    "file": "Повозка с пушкой.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Подозрительный куст",
     "name": "Подозрительный куст",
-    "file": "Подозрительный куст.png"
+    "file": "Подозрительный куст.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Подрывник",
     "name": "Подрывник",
-    "file": "Подрывник.png"
+    "file": "Подрывник.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Принц",
     "name": "Принц",
-    "file": "Принц.png"
+    "file": "Принц.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Принцесса",
     "name": "Принцесса",
-    "file": "Принцесса.png"
+    "file": "Принцесса.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Проклятие гоблинов",
     "name": "Проклятие гоблинов",
-    "file": "Проклятие гоблинов.png"
+    "file": "Проклятие гоблинов.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Пушка",
     "name": "Пушка",
-    "file": "Пушка.png"
+    "file": "Пушка.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Разбойники",
     "name": "Разбойники",
-    "file": "Разбойники.png"
+    "file": "Разбойники.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Разряд",
     "name": "Разряд",
-    "file": "Разряд.png"
+    "file": "Разряд.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Ракета",
     "name": "Ракета",
-    "file": "Ракета.png"
+    "file": "Ракета.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Ронин",
     "name": "Ронин",
-    "file": "Ронин.png"
+    "file": "Ронин.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Руническая гигантша",
     "name": "Руническая гигантша",
-    "file": "Руническая гигантша.png"
+    "file": "Руническая гигантша.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Рыбак",
     "name": "Рыбак",
-    "file": "Рыбак.png"
+    "file": "Рыбак.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Рыцарь",
     "name": "Рыцарь",
-    "file": "Рыцарь.png"
+    "file": "Рыцарь.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Сборщик эликсира",
     "name": "Сборщик эликсира",
-    "file": "Сборщик эликсира.png"
+    "file": "Сборщик эликсира.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Скелеты",
     "name": "Скелеты",
-    "file": "Скелеты.png"
+    "file": "Скелеты.png",
+    "elixir": 1,
+    "elixirLabel": "1",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Спарки",
     "name": "Спарки",
-    "file": "Спарки.png"
+    "file": "Спарки.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Стенобои",
     "name": "Стенобои",
-    "file": "Стенобои.png"
+    "file": "Стенобои.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Стражи",
     "name": "Стражи",
-    "file": "Стражи.png"
+    "file": "Стражи.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Стрелы",
     "name": "Стрелы",
-    "file": "Стрелы.png"
+    "file": "Стрелы.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Темный принц",
     "name": "Темный принц",
-    "file": "Темный принц.png"
+    "file": "Темный принц.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Тесла",
     "name": "Тесла",
-    "file": "Тесла.png"
+    "file": "Тесла.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Торнадо",
     "name": "Торнадо",
-    "file": "Торнадо.png"
+    "file": "Торнадо.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Три мушкетера",
     "name": "Три мушкетера",
-    "file": "Три мушкетера.png"
+    "file": "Три мушкетера.png",
+    "elixir": 9,
+    "elixirLabel": "9",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Феникс",
     "name": "Феникс",
-    "file": "Феникс.png"
+    "file": "Феникс.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Хижина варваров",
     "name": "Хижина варваров",
-    "file": "Хижина варваров.png"
+    "file": "Хижина варваров.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Хижина гоблинов",
     "name": "Хижина гоблинов",
-    "file": "Хижина гоблинов.png"
+    "file": "Хижина гоблинов.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Целительница-воин",
     "name": "Целительница-воин",
-    "file": "Целительница-воин.png"
+    "file": "Целительница-воин.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Шар",
     "name": "Шар",
-    "file": "Шар.png"
+    "file": "Шар.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Шахтер",
     "name": "Шахтер",
-    "file": "Шахтер.png"
+    "file": "Шахтер.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "legendary",
+    "rarityLabel": "Легендарная",
+    "rarityRank": 3
   },
   {
     "id": "Шустрый шахтер",
     "name": "Шустрый шахтер",
-    "file": "Шустрый шахтер.png"
+    "file": "Шустрый шахтер.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "champion",
+    "rarityLabel": "Чемпион",
+    "rarityRank": 4
   },
   {
     "id": "Электрический дух",
     "name": "Электрический дух",
-    "file": "Электрический дух.png"
+    "file": "Электрический дух.png",
+    "elixir": 1,
+    "elixirLabel": "1",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Электрогигант",
     "name": "Электрогигант",
-    "file": "Электрогигант.png"
+    "file": "Электрогигант.png",
+    "elixir": 7,
+    "elixirLabel": "7",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Электродракон",
     "name": "Электродракон",
-    "file": "Электродракон.png"
+    "file": "Электродракон.png",
+    "elixir": 5,
+    "elixirLabel": "5",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Эликсирный голем",
     "name": "Эликсирный голем",
-    "file": "Эликсирный голем.png"
+    "file": "Эликсирный голем.png",
+    "elixir": 3,
+    "elixirLabel": "3",
+    "rarity": "rare",
+    "rarityLabel": "Редкая",
+    "rarityRank": 1
   },
   {
     "id": "Элитные варвары",
     "name": "Элитные варвары",
-    "file": "Элитные варвары.png"
+    "file": "Элитные варвары.png",
+    "elixir": 6,
+    "elixirLabel": "6",
+    "rarity": "common",
+    "rarityLabel": "Обычная",
+    "rarityRank": 0
   },
   {
     "id": "Яд",
     "name": "Яд",
-    "file": "Яд.png"
+    "file": "Яд.png",
+    "elixir": 4,
+    "elixirLabel": "4",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   },
   {
     "id": "Ярость",
     "name": "Ярость",
-    "file": "Ярость.png"
+    "file": "Ярость.png",
+    "elixir": 2,
+    "elixirLabel": "2",
+    "rarity": "epic",
+    "rarityLabel": "Эпическая",
+    "rarityRank": 2
   }
 ]

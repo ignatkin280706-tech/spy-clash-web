@@ -31,8 +31,86 @@ const state = {
   copiedCode: false,
   // Deck
   deckSearch: "",
+  deckSort: "name", // name | elixir | rarity
   deckOverlayOpen: false,
 };
+
+function getSortedDeckCards(searchText, sortMode) {
+  const q = (searchText || "").trim().toLowerCase();
+  const base = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : [...state.cards];
+  if (sortMode === "elixir") {
+    return base.sort((a, b) => (a.elixir ?? 99) - (b.elixir ?? 99) || a.name.localeCompare(b.name, "ru"));
+  }
+  if (sortMode === "rarity") {
+    return base.sort(
+      (a, b) =>
+        (a.rarityRank ?? 0) - (b.rarityRank ?? 0) ||
+        (a.elixir ?? 99) - (b.elixir ?? 99) ||
+        a.name.localeCompare(b.name, "ru")
+    );
+  }
+  return base.sort((a, b) => a.name.localeCompare(b.name, "ru"));
+}
+
+function rarityBorderCss(rarity) {
+  switch (rarity) {
+    case "common": return "rgba(144,164,174,0.45)";
+    case "rare": return "rgba(255,152,0,0.5)";
+    case "epic": return "rgba(171,71,188,0.55)";
+    case "legendary": return "rgba(38,198,218,0.55)";
+    case "champion": return "rgba(255,213,79,0.6)";
+    default: return "rgba(255,255,255,0.1)";
+  }
+}
+
+function flipReorderDeckGrid(gridEl, sortedCards, sortMode) {
+  if (!gridEl) return;
+  const firstRects = new Map();
+  const existingNodes = new Map();
+  gridEl.querySelectorAll(".deck-item").forEach((node) => {
+    const id = node.dataset.cardId;
+    firstRects.set(id, node.getBoundingClientRect());
+    existingNodes.set(id, node);
+  });
+
+  const targetIds = new Set(sortedCards.map((c) => c.id));
+  existingNodes.forEach((node, id) => {
+    if (!targetIds.has(id)) node.remove();
+  });
+
+  sortedCards.forEach((c) => {
+    let node = existingNodes.get(c.id);
+    if (!node) {
+      node = document.createElement("div");
+      node.className = "deck-item";
+      node.dataset.cardId = c.id;
+      node.innerHTML = `<img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" /><span>${esc(c.name)}</span>`;
+    }
+    node.style.borderColor = sortMode === "rarity" ? rarityBorderCss(c.rarity) : "";
+    gridEl.appendChild(node);
+  });
+
+  // FLIP animation: плавное передвижение каждой карты на новую позицию
+  sortedCards.forEach((c) => {
+    const node = gridEl.querySelector(`.deck-item[data-card-id="${CSS.escape(c.id)}"]`);
+    const first = firstRects.get(c.id);
+    if (!node || !first) return;
+    const last = node.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    node.style.transition = "none";
+    node.style.transform = `translate(${dx}px, ${dy}px)`;
+  });
+
+  void gridEl.offsetHeight; // force reflow
+  requestAnimationFrame(() => {
+    gridEl.querySelectorAll(".deck-item").forEach((node) => {
+      node.style.transition = "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)";
+      node.style.transform = "translate(0, 0)";
+    });
+  });
+}
 
 function esc(str) {
   return String(str ?? "")
@@ -498,7 +576,8 @@ function showCardPreviewModal(card) {
       <div class="card-preview-modal">
         <img src="${cardImgUrl(card)}" alt="${esc(card.name)}" />
         <div style="font-size:24px;font-weight:800;color:var(--gold);margin-top:14px;">${esc(card.name)}</div>
-        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Нажмите, чтобы закрыть</div>
+        <div style="margin-top:8px;"><span class="pill">${esc(card.rarityLabel || "")} • ${esc(card.elixirLabel || "?")} эликсира</span></div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Нажмите, чтобы закрыть</div>
       </div>
     </div>
   `;
@@ -517,8 +596,7 @@ function renderDeckOverlay() {
     overlayRoot.innerHTML = "";
     return;
   }
-  const q = state.deckSearch.trim().toLowerCase();
-  const list = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : state.cards;
+  const list = getSortedDeckCards(state.deckSearch, state.deckSort);
 
   overlayRoot.innerHTML = `
     <div class="overlay-screen">
@@ -527,16 +605,21 @@ function renderDeckOverlay() {
           <div class="topbar">
             <button class="back-btn" id="deck-overlay-back">←</button>
             <div>
-              <div class="topbar-sub">${list.length} из ${state.cards.length} карт</div>
+              <div class="topbar-sub" id="deck-overlay-count">${list.length} из ${state.cards.length} карт</div>
               <div class="topbar-title">Колода Clash Royale</div>
             </div>
           </div>
           <input class="input" id="deck-overlay-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
+          <div class="segmented" style="margin-top:10px;" id="deck-overlay-sort">
+            <button class="seg-btn ${state.deckSort === "name" ? "active" : ""}" data-dsort="name">Название</button>
+            <button class="seg-btn ${state.deckSort === "elixir" ? "active" : ""}" data-dsort="elixir">Эликсир</button>
+            <button class="seg-btn ${state.deckSort === "rarity" ? "active" : ""}" data-dsort="rarity">Редкость</button>
+          </div>
           <div class="deck-grid" id="deck-overlay-grid">
             ${list
               .map(
                 (c) => `
-              <div class="deck-item" data-card-id="${esc(c.id)}">
+              <div class="deck-item" data-card-id="${esc(c.id)}" style="${state.deckSort === "rarity" ? `border-color:${rarityBorderCss(c.rarity)};` : ""}">
                 <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
                 <span>${esc(c.name)}</span>
               </div>
@@ -555,19 +638,30 @@ function renderDeckOverlay() {
     overlayRoot.innerHTML = "";
   };
 
-  const searchEl = document.getElementById("deck-overlay-search");
-  searchEl.oninput = (e) => {
-    state.deckSearch = e.target.value;
-    const pos = e.target.selectionStart;
-    renderDeckOverlay();
-    const again = document.getElementById("deck-overlay-search");
-    if (again) {
-      again.focus();
-      again.setSelectionRange(pos, pos);
-    }
+  const gridEl = document.getElementById("deck-overlay-grid");
+  const countEl = document.getElementById("deck-overlay-count");
+  const applyOverlayUpdate = () => {
+    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
+    if (countEl) countEl.textContent = `${sorted.length} из ${state.cards.length} карт`;
+    flipReorderDeckGrid(gridEl, sorted, state.deckSort);
   };
 
-  document.getElementById("deck-overlay-grid").onclick = (e) => {
+  document.getElementById("deck-overlay-search").oninput = (e) => {
+    state.deckSearch = e.target.value;
+    applyOverlayUpdate();
+  };
+
+  document.getElementById("deck-overlay-sort").onclick = (e) => {
+    const btn = e.target.closest("[data-dsort]");
+    if (!btn) return;
+    state.deckSort = btn.dataset.dsort;
+    document.querySelectorAll("#deck-overlay-sort .seg-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.dsort === state.deckSort)
+    );
+    applyOverlayUpdate();
+  };
+
+  gridEl.onclick = (e) => {
     const item = e.target.closest(".deck-item");
     if (!item) return;
     const card = findCardById(item.dataset.cardId);
@@ -578,7 +672,8 @@ function renderDeckOverlay() {
         <div class="card-preview-modal">
           <img src="${cardImgUrl(card)}" alt="${esc(card.name)}" />
           <div style="font-size:24px;font-weight:800;color:var(--gold);margin-top:14px;">${esc(card.name)}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Нажмите, чтобы закрыть</div>
+          <div style="margin-top:8px;"><span class="pill">${esc(card.rarityLabel || "")} • ${esc(card.elixirLabel || "?")} эликсира</span></div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Нажмите, чтобы закрыть</div>
         </div>
       `;
       modal.onclick = () => modal.remove();
@@ -1473,24 +1568,28 @@ function renderOnlineRoom() {
 }
 
 function renderDeck() {
-  const q = state.deckSearch.trim().toLowerCase();
-  const list = q ? state.cards.filter((c) => c.name.toLowerCase().includes(q)) : state.cards;
+  const list = getSortedDeckCards(state.deckSearch, state.deckSort);
 
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
         <button class="back-btn" id="deck-back">←</button>
         <div>
-          <div class="topbar-sub">${list.length} из ${state.cards.length} карт</div>
+          <div class="topbar-sub" id="deck-count">${list.length} из ${state.cards.length} карт</div>
           <div class="topbar-title">Колода Clash Royale</div>
         </div>
       </div>
       <input class="input" id="deck-search" placeholder="Поиск карты..." value="${esc(state.deckSearch)}" />
+      <div class="segmented" style="margin-top:10px;" id="deck-sort">
+        <button class="seg-btn ${state.deckSort === "name" ? "active" : ""}" data-dsort="name">Название</button>
+        <button class="seg-btn ${state.deckSort === "elixir" ? "active" : ""}" data-dsort="elixir">Эликсир</button>
+        <button class="seg-btn ${state.deckSort === "rarity" ? "active" : ""}" data-dsort="rarity">Редкость</button>
+      </div>
       <div class="deck-grid" id="deck-grid">
         ${list
           .map(
             (c) => `
-          <div class="deck-item" data-card-id="${esc(c.id)}">
+          <div class="deck-item" data-card-id="${esc(c.id)}" style="${state.deckSort === "rarity" ? `border-color:${rarityBorderCss(c.rarity)};` : ""}">
             <img src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
             <span>${esc(c.name)}</span>
           </div>
@@ -1505,18 +1604,31 @@ function renderDeck() {
     state.route = "home";
     render();
   };
-  const s = document.getElementById("deck-search");
-  s.oninput = (e) => {
-    state.deckSearch = e.target.value;
-    const pos = e.target.selectionStart;
-    renderDeck();
-    const again = document.getElementById("deck-search");
-    if (again) {
-      again.focus();
-      again.setSelectionRange(pos, pos);
-    }
+
+  const gridEl = document.getElementById("deck-grid");
+  const countEl = document.getElementById("deck-count");
+  const applyDeckUpdate = () => {
+    const sorted = getSortedDeckCards(state.deckSearch, state.deckSort);
+    if (countEl) countEl.textContent = `${sorted.length} из ${state.cards.length} карт`;
+    flipReorderDeckGrid(gridEl, sorted, state.deckSort);
   };
-  document.getElementById("deck-grid").onclick = (e) => {
+
+  document.getElementById("deck-search").oninput = (e) => {
+    state.deckSearch = e.target.value;
+    applyDeckUpdate();
+  };
+
+  document.getElementById("deck-sort").onclick = (e) => {
+    const btn = e.target.closest("[data-dsort]");
+    if (!btn) return;
+    state.deckSort = btn.dataset.dsort;
+    document.querySelectorAll("#deck-sort .seg-btn").forEach((b) =>
+      b.classList.toggle("active", b.dataset.dsort === state.deckSort)
+    );
+    applyDeckUpdate();
+  };
+
+  gridEl.onclick = (e) => {
     const item = e.target.closest(".deck-item");
     if (!item) return;
     const card = findCardById(item.dataset.cardId);
