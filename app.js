@@ -261,6 +261,18 @@ function startOnlinePoll(code) {
         render();
         return;
       }
+      if (
+        state.myPlayerId &&
+        state.myPlayerId !== latest.hostId &&
+        !(latest.players && latest.players[state.myPlayerId])
+      ) {
+        stopOnlinePoll();
+        state.onlineRoom = null;
+        state.onlineError = "Вы были исключены из комнаты организатором.";
+        state.route = "online_hub";
+        render();
+        return;
+      }
       const prevPhase = state.onlineRoom?.phase;
       const prevUpdated = state.onlineRoom?.updatedAt;
       const prevPlayers = Object.keys(state.onlineRoom?.players || {}).length;
@@ -310,6 +322,18 @@ async function onlineSetSpies(count) {
   r.updatedAt = Date.now();
   render();
   await fbReq("PATCH", `/rooms/${r.code}.json`, { spyCount: count, updatedAt: r.updatedAt });
+}
+
+async function onlineKickPlayer(targetId) {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId || targetId === r.hostId) return;
+  if (r.players) delete r.players[targetId];
+  r.updatedAt = Date.now();
+  render();
+  try {
+    await fbReq("DELETE", `/rooms/${r.code}/players/${targetId}.json`);
+    await fbReq("PATCH", `/rooms/${r.code}.json`, { updatedAt: r.updatedAt });
+  } catch {}
 }
 
 async function onlineStartRound() {
@@ -1254,7 +1278,13 @@ function renderOnlineRoom() {
             (p, i) => `
           <div class="row-between" style="padding:6px 0;">
             <span>${i + 1}. ${esc(p.name)}</span>
-            ${p.isHost ? `<span class="pill">ХОСТ</span>` : ""}
+            ${
+              p.isHost
+                ? `<span class="pill">ХОСТ</span>`
+                : isHost
+                  ? `<button class="back-btn" data-kick-id="${esc(p.id)}" title="Исключить" style="width:32px;height:32px;font-size:14px;color:var(--crimson);border-color:rgba(229,57,53,0.4);">✕</button>`
+                  : ""
+            }
           </div>
         `
           )
@@ -1402,6 +1432,9 @@ function renderOnlineRoom() {
   }
   appEl.querySelectorAll("[data-ospy]").forEach((btn) => {
     btn.onclick = () => onlineSetSpies(Number(btn.dataset.ospy));
+  });
+  appEl.querySelectorAll("[data-kick-id]").forEach((btn) => {
+    btn.onclick = () => onlineKickPlayer(btn.dataset.kickId);
   });
   const startBtn = document.getElementById("btn-online-start");
   if (startBtn) startBtn.onclick = () => onlineStartRound();
