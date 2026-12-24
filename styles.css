@@ -777,151 +777,29 @@ html, body {
   border-radius: 10px;
 }
 
-/* Rarity 360° orbiting luminous borders */
-@keyframes orbitSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* Bold static rarity borders (zero GPU animation overhead) */
+.deck-item.rarity-glow {
+  border: 3px solid var(--rc, #e8c872);
+  background: var(--card);
 }
 
-.deck-item.rarity-glow,
 .deck-item.rarity-ultra {
-  position: relative;
-  overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--rc, #e8c872) 55%, transparent);
-  background: var(--card);
-  z-index: 0;
-  contain: layout style paint;
+  border: 3px solid transparent;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(135deg, #ff4d6d, #ffb703, #4ade80, #38bdf8, #c084fc) border-box;
 }
 
-.deck-item.rarity-glow.in-view,
-.deck-item.rarity-ultra.in-view {
-  border-color: transparent;
-  background: transparent;
-}
-
-.deck-item.rarity-glow.in-view::before {
-  content: "";
-  position: absolute;
-  inset: -65%;
-  z-index: -2;
-  background: conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 50deg,
-    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 96deg,
-    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 130deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 155deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 230deg,
-    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 276deg,
-    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 310deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 335deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 360deg
-  );
-  animation: orbitSpin 3.2s linear infinite;
-  animation-delay: var(--od, 0s);
-}
-
-.deck-item.rarity-ultra.in-view::before {
-  content: "";
-  position: absolute;
-  inset: -65%;
-  z-index: -2;
-  background: conic-gradient(
-    from 0deg,
-    rgba(129, 140, 248, 0.2) 0deg,
-    rgba(129, 140, 248, 0.2) 30deg,
-    rgba(255, 77, 109, 0.9) 58deg,
-    rgba(255, 183, 3, 0.92) 86deg,
-    rgba(74, 222, 128, 0.92) 112deg,
-    rgba(56, 189, 248, 0.9) 136deg,
-    rgba(192, 132, 252, 0.85) 158deg,
-    rgba(129, 140, 248, 0.2) 180deg,
-    rgba(129, 140, 248, 0.2) 210deg,
-    rgba(255, 77, 109, 0.9) 238deg,
-    rgba(255, 183, 3, 0.92) 266deg,
-    rgba(74, 222, 128, 0.92) 292deg,
-    rgba(56, 189, 248, 0.9) 316deg,
-    rgba(192, 132, 252, 0.85) 338deg,
-    rgba(129, 140, 248, 0.2) 360deg
-  );
-  animation: orbitSpin 3s linear infinite;
-  animation-delay: var(--od, 0s);
-}
-
-.deck-item.rarity-glow.in-view::after,
-.deck-item.rarity-ultra.in-view::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border-radius: 13px;
-  background: var(--card);
-  z-index: -1;
-}
-
-.card-preview-modal.rarity-modal-glow,
-.card-preview-modal.rarity-modal-ultra {
-  position: relative;
-  overflow: hidden;
-  border: none;
-  background: transparent;
-  z-index: 0;
-}
-
-.card-preview-modal.rarity-modal-glow::before {
-  content: "";
-  position: absolute;
-  inset: -65%;
-  z-index: -2;
-  background: conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 50deg,
-    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 96deg,
-    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 130deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 155deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 230deg,
-    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 276deg,
-    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 310deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 335deg,
-    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 360deg
-  );
-  animation: orbitSpin 3.4s linear infinite;
-}
-
-.card-preview-modal.rarity-modal-ultra::before {
-  content: "";
-  position: absolute;
-  inset: -65%;
-  z-index: -2;
-  background: conic-gradient(
-    from 0deg,
-    rgba(129, 140, 248, 0.2) 0deg,
-    rgba(129, 140, 248, 0.2) 30deg,
-    rgba(255, 77, 109, 0.9) 58deg,
-    rgba(255, 183, 3, 0.92) 86deg,
-    rgba(74, 222, 128, 0.92) 112deg,
-    rgba(56, 189, 248, 0.9) 136deg,
-    rgba(192, 132, 252, 0.85) 158deg,
-    rgba(129, 140, 248, 0.2) 180deg,
-    rgba(129, 140, 248, 0.2) 210deg,
-    rgba(255, 77, 109, 0.9) 238deg,
-    rgba(255, 183, 3, 0.92) 266deg,
-    rgba(74, 222, 128, 0.92) 292deg,
-    rgba(56, 189, 248, 0.9) 316deg,
-    rgba(192, 132, 252, 0.85) 338deg,
-    rgba(129, 140, 248, 0.2) 360deg
-  );
-  animation: orbitSpin 3s linear infinite;
-}
-
-.card-preview-modal.rarity-modal-glow::after,
-.card-preview-modal.rarity-modal-ultra::after {
-  content: "";
-  position: absolute;
-  inset: 2.5px;
-  border-radius: 23.5px;
+.card-preview-modal.rarity-modal-glow {
+  border: 3px solid var(--rc, #e8c872);
   background: linear-gradient(180deg, var(--card-elevated), var(--card), var(--bg));
-  z-index: -1;
+}
+
+.card-preview-modal.rarity-modal-ultra {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(180deg, var(--card-elevated), var(--card), var(--bg)) padding-box,
+    linear-gradient(135deg, #ff4d6d, #ffb703, #4ade80, #38bdf8, #c084fc) border-box;
 }
 
 /* Brawler abilities list inside second modal tab */

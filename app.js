@@ -385,31 +385,8 @@ function createDeckCardNode(c, idx, isSquare = currentCat().isSquare) {
   return node;
 }
 
-function attachInViewObserver(gridEl, scrollContainer = null) {
-  if (gridEl._viewObs) {
-    gridEl._viewObs.disconnect();
-    gridEl._viewObs = null;
-  }
-  if (!("IntersectionObserver" in window)) {
-    gridEl.querySelectorAll(".deck-item").forEach((n) => n.classList.add("in-view"));
-    return null;
-  }
-  const obs = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        entry.target.classList.toggle("in-view", entry.isIntersecting);
-      }
-    },
-    { root: scrollContainer || null, rootMargin: "120px 0px", threshold: 0.01 }
-  );
-  gridEl._viewObs = obs;
-  gridEl.querySelectorAll(".deck-item").forEach((n) => obs.observe(n));
-  return obs;
-}
-
 function mountSmartDeckGrid(gridEl, cards, scrollContainer = null, chunkSize = 40) {
   if (!gridEl) return;
-  if (gridEl._viewObs) { gridEl._viewObs.disconnect(); gridEl._viewObs = null; }
   if (gridEl._loadObs) { gridEl._loadObs.disconnect(); gridEl._loadObs = null; }
   if (gridEl._sentinelEl) { gridEl._sentinelEl.remove(); gridEl._sentinelEl = null; }
 
@@ -418,27 +395,12 @@ function mountSmartDeckGrid(gridEl, cards, scrollContainer = null, chunkSize = 4
   gridEl._chunked = useChunking;
   gridEl.innerHTML = "";
 
-  const viewObs = "IntersectionObserver" in window
-    ? new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            entry.target.classList.toggle("in-view", entry.isIntersecting);
-          }
-        },
-        { root: scrollContainer || null, rootMargin: "120px 0px", threshold: 0.01 }
-      )
-    : null;
-  gridEl._viewObs = viewObs;
-
   let rendered = 0;
   const appendNextChunk = () => {
     const end = useChunking ? Math.min(cards.length, rendered + chunkSize) : cards.length;
     const frag = document.createDocumentFragment();
     for (let i = rendered; i < end; i++) {
-      const node = createDeckCardNode(cards[i], i, isSquare);
-      if (viewObs) viewObs.observe(node);
-      else node.classList.add("in-view");
-      frag.appendChild(node);
+      frag.appendChild(createDeckCardNode(cards[i], i, isSquare));
     }
     gridEl.appendChild(frag);
     rendered = end;
@@ -502,13 +464,11 @@ function flipReorderDeckGrid(gridEl, sortedCards, sortMode, scrollContainer = nu
     if (!node) {
       node = createDeckCardNode(c, idx, currentCat().isSquare);
     } else {
-      const wasInView = node.classList.contains("in-view");
-      node.className = glow.cls + (wasInView ? " in-view" : "");
+      node.className = glow.cls;
       node.style.setProperty("--rc", rarityHexCss(c.rarity));
     }
     gridEl.appendChild(node);
   });
-  attachInViewObserver(gridEl, scrollContainer);
 
   // Сохраняем позицию скролла на том же месте, где был пользователь
   if (scrollContainer) {
