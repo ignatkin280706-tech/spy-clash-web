@@ -1,4 +1,4 @@
-const CACHE_NAME = "spy-clash-v1";
+const CACHE_NAME = "spy-clash-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",

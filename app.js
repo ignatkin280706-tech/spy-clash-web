@@ -20,6 +20,7 @@ const state = {
   timerInterval: null,
   // Online Firebase
   onlineName: localStorage.getItem("spy_online_name") || "",
+  showJoinBox: false,
   joinCode: "",
   myPlayerId: "",
   onlineRoom: null,
@@ -1143,6 +1144,7 @@ function renderPassResult() {
 }
 
 function renderOnlineHub() {
+  const hasName = state.onlineName.trim().length > 0;
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
@@ -1155,48 +1157,75 @@ function renderOnlineHub() {
 
       ${state.onlineError ? `<div class="error-box">${esc(state.onlineError)}</div>` : ""}
 
+      <p class="eyebrow">Профиль игрока</p>
       <div class="glass-card gold">
-        <div style="font-weight:600;margin-bottom:10px;">Ваше имя</div>
+        <div style="font-weight:700;margin-bottom:4px;">👤 Ваше имя</div>
+        <div style="font-size:13px;color:var(--text-sec);margin-bottom:10px;">Сохраняется автоматически для всех онлайн-игр.</div>
         <input class="input" id="online-name" placeholder="Например: Артём" value="${esc(state.onlineName)}" />
-        <button class="btn-gold" id="btn-create-room" style="margin-top:14px;" ${state.onlineLoading || !state.onlineName.trim() ? "disabled" : ""}>
-          ${state.onlineLoading ? "Подключение..." : "＋ Создать комнату"}
-        </button>
       </div>
 
-      <div class="glass-card gold">
-        <div style="font-weight:600;margin-bottom:4px;">Войти по коду комнаты</div>
-        <div style="font-size:13px;color:var(--text-sec);margin-bottom:12px;">Введите 6-значный код от друга (работает с Android и iPhone).</div>
-        <input class="input code-input" id="online-code" maxlength="8" placeholder="K7M9PX" value="${esc(state.joinCode)}" />
-        <button class="btn-outline" id="btn-join-room" style="margin-top:12px;" ${state.onlineLoading || !state.onlineName.trim() || state.joinCode.trim().length < 4 ? "disabled" : ""}>
-          Войти в комнату
-        </button>
-      </div>
+      <p class="eyebrow" style="margin-top:10px;">Выберите действие</p>
+
+      <button class="btn-gold" id="btn-create-room" ${state.onlineLoading || !hasName ? "disabled" : ""}>
+        ${state.onlineLoading && !state.showJoinBox ? "Создание комнаты..." : "＋ Создать комнату"}
+      </button>
+
+      <button class="btn-outline" id="btn-toggle-join" style="margin-top:12px;" ${state.onlineLoading || !hasName ? "disabled" : ""}>
+        🔑 Войти по коду
+      </button>
+
+      ${
+        state.showJoinBox
+          ? `
+          <div class="glass-card gold" style="margin-top:14px;">
+            <div style="font-weight:600;margin-bottom:10px;">Введите 6-значный код</div>
+            <input class="input code-input" id="online-code" maxlength="8" placeholder="K7M9PX" value="${esc(state.joinCode)}" />
+            <button class="btn-gold" id="btn-join-room" style="margin-top:12px;" ${state.onlineLoading || !hasName || state.joinCode.trim().length < 4 ? "disabled" : ""}>
+              ${state.onlineLoading ? "Подключение..." : "Войти в комнату"}
+            </button>
+          </div>
+        `
+          : ""
+      }
     </div>
   `;
 
   document.getElementById("back-home").onclick = () => {
+    state.showJoinBox = false;
     state.route = "home";
     render();
   };
   const nameInp = document.getElementById("online-name");
-  const codeInp = document.getElementById("online-code");
   const updateBtns = () => {
-    const hasName = state.onlineName.trim().length > 0;
-    const hasCode = state.joinCode.trim().length >= 4;
-    document.getElementById("btn-create-room").disabled = state.onlineLoading || !hasName;
-    document.getElementById("btn-join-room").disabled = state.onlineLoading || !hasName || !hasCode;
+    const okName = state.onlineName.trim().length > 0;
+    const okCode = state.joinCode.trim().length >= 4;
+    const createBtn = document.getElementById("btn-create-room");
+    const toggleBtn = document.getElementById("btn-toggle-join");
+    const joinBtn = document.getElementById("btn-join-room");
+    if (createBtn) createBtn.disabled = state.onlineLoading || !okName;
+    if (toggleBtn) toggleBtn.disabled = state.onlineLoading || !okName;
+    if (joinBtn) joinBtn.disabled = state.onlineLoading || !okName || !okCode;
   };
   nameInp.oninput = (e) => {
     state.onlineName = e.target.value;
-    updateBtns();
-  };
-  codeInp.oninput = (e) => {
-    state.joinCode = e.target.value.toUpperCase();
-    e.target.value = state.joinCode;
+    localStorage.setItem("spy_online_name", state.onlineName.trim());
     updateBtns();
   };
   document.getElementById("btn-create-room").onclick = () => onlineCreateRoom();
-  document.getElementById("btn-join-room").onclick = () => onlineJoinRoom();
+  document.getElementById("btn-toggle-join").onclick = () => {
+    state.showJoinBox = !state.showJoinBox;
+    renderOnlineHub();
+  };
+  const codeInp = document.getElementById("online-code");
+  if (codeInp) {
+    codeInp.oninput = (e) => {
+      state.joinCode = e.target.value.toUpperCase();
+      e.target.value = state.joinCode;
+      updateBtns();
+    };
+  }
+  const joinBtn = document.getElementById("btn-join-room");
+  if (joinBtn) joinBtn.onclick = () => onlineJoinRoom();
 }
 
 function renderOnlineRoom() {
