@@ -472,6 +472,20 @@ html, body {
   margin-top: 12px;
 }
 
+.deck-grid.hs-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.deck-grid.hs-grid .deck-item {
+  padding: 6px;
+}
+
+.deck-grid.hs-grid .deck-item img {
+  aspect-ratio: 404 / 558;
+  object-fit: contain;
+}
+
 .deck-item {
   background: var(--card);
   border: 1px solid var(--subtle-border);

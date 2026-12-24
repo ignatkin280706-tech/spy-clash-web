@@ -2495,7 +2495,7 @@ function renderDeck() {
           ? `<div id="deck-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
           : ""
       }
-      <div class="deck-grid" id="deck-grid">
+      <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="deck-grid">
         ${list
           .map((c, idx) => {
             const g = cardGlowClassAndStyle(c, idx);
