@@ -661,7 +661,7 @@ function renderHome() {
   appEl.innerHTML = `
     <div class="screen">
       <div style="display:flex;align-items:center;gap:12px;margin-top:8px;">
-        <img src="icon.svg" style="width:44px;height:44px;border-radius:12px;" alt="" />
+        <img src="icon-512.png" style="width:46px;height:46px;border-radius:12px;border:1px solid var(--gold-border);object-fit:cover;" alt="" />
         <span class="pill">CLASH ROYALE EDITION</span>
       </div>
       <h1 class="hero-title">ШПИОН</h1>

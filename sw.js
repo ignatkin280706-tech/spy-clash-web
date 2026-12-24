@@ -1,45 +1,54 @@
-const CACHE_NAME = "spy-clash-v2";
-const CORE_ASSETS = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./app.js",
-  "./manifest.webmanifest",
-  "./icon.svg",
-  "./assets/cards.json",
-  "./assets/spy.jpg",
-];
+const CACHE_NAME = "spy-clash-v3";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Никогда не кешируем запросы к Firebase Realtime Database
-  if (url.hostname.includes("firebaseio.com") || url.hostname.includes("firebasedatabase.app")) {
+  if (
+    event.request.method !== "GET" ||
+    url.hostname.includes("firebaseio.com") ||
+    url.hostname.includes("firebasedatabase.app")
+  ) {
     return;
   }
+
+  // Для картинок карт — Cache-First (мгновенная загрузка)
+  if (url.pathname.includes("/assets/cards/") || url.pathname.endsWith("/spy.jpg")) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((resp) => {
+          if (resp.ok) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+          }
+          return resp;
+        });
+      })
+    );
+    return;
+  }
+
+  // Для HTML/JS/CSS — Network-First (обновления видны сразу с первого обновления страницы!)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((resp) => {
-        if (resp.ok && event.request.method === "GET") {
+    fetch(event.request)
+      .then((resp) => {
+        if (resp.ok) {
           const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
         }
         return resp;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request))
   );
 });
