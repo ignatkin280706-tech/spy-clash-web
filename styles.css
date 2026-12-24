@@ -787,12 +787,19 @@ html, body {
 .deck-item.rarity-ultra {
   position: relative;
   overflow: hidden;
-  border: none;
-  background: transparent;
+  border: 1.5px solid color-mix(in srgb, var(--rc, #e8c872) 55%, transparent);
+  background: var(--card);
   z-index: 0;
+  contain: layout style paint;
 }
 
-.deck-item.rarity-glow::before {
+.deck-item.rarity-glow.in-view,
+.deck-item.rarity-ultra.in-view {
+  border-color: transparent;
+  background: transparent;
+}
+
+.deck-item.rarity-glow.in-view::before {
   content: "";
   position: absolute;
   inset: -65%;
@@ -814,7 +821,7 @@ html, body {
   animation-delay: var(--od, 0s);
 }
 
-.deck-item.rarity-ultra::before {
+.deck-item.rarity-ultra.in-view::before {
   content: "";
   position: absolute;
   inset: -65%;
@@ -841,8 +848,8 @@ html, body {
   animation-delay: var(--od, 0s);
 }
 
-.deck-item.rarity-glow::after,
-.deck-item.rarity-ultra::after {
+.deck-item.rarity-glow.in-view::after,
+.deck-item.rarity-ultra.in-view::after {
   content: "";
   position: absolute;
   inset: 2px;

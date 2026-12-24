@@ -375,8 +375,113 @@ function formatTimerLabel(totalSec) {
   return `${m} мин ${s} сек`;
 }
 
+function createDeckCardNode(c, idx, isSquare = currentCat().isSquare) {
+  const glow = cardGlowClassAndStyle(c, idx);
+  const node = document.createElement("div");
+  node.className = glow.cls;
+  node.dataset.cardId = c.id;
+  node.setAttribute("style", glow.style);
+  node.innerHTML = `<img class="${isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" decoding="async" /><span>${esc(c.name)}</span>`;
+  return node;
+}
+
+function attachInViewObserver(gridEl, scrollContainer = null) {
+  if (gridEl._viewObs) {
+    gridEl._viewObs.disconnect();
+    gridEl._viewObs = null;
+  }
+  if (!("IntersectionObserver" in window)) {
+    gridEl.querySelectorAll(".deck-item").forEach((n) => n.classList.add("in-view"));
+    return null;
+  }
+  const obs = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        entry.target.classList.toggle("in-view", entry.isIntersecting);
+      }
+    },
+    { root: scrollContainer || null, rootMargin: "120px 0px", threshold: 0.01 }
+  );
+  gridEl._viewObs = obs;
+  gridEl.querySelectorAll(".deck-item").forEach((n) => obs.observe(n));
+  return obs;
+}
+
+function mountSmartDeckGrid(gridEl, cards, scrollContainer = null, chunkSize = 40) {
+  if (!gridEl) return;
+  if (gridEl._viewObs) { gridEl._viewObs.disconnect(); gridEl._viewObs = null; }
+  if (gridEl._loadObs) { gridEl._loadObs.disconnect(); gridEl._loadObs = null; }
+  if (gridEl._sentinelEl) { gridEl._sentinelEl.remove(); gridEl._sentinelEl = null; }
+
+  const isSquare = currentCat().isSquare;
+  const useChunking = cards.length > 60;
+  gridEl._chunked = useChunking;
+  gridEl.innerHTML = "";
+
+  const viewObs = "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            entry.target.classList.toggle("in-view", entry.isIntersecting);
+          }
+        },
+        { root: scrollContainer || null, rootMargin: "120px 0px", threshold: 0.01 }
+      )
+    : null;
+  gridEl._viewObs = viewObs;
+
+  let rendered = 0;
+  const appendNextChunk = () => {
+    const end = useChunking ? Math.min(cards.length, rendered + chunkSize) : cards.length;
+    const frag = document.createDocumentFragment();
+    for (let i = rendered; i < end; i++) {
+      const node = createDeckCardNode(cards[i], i, isSquare);
+      if (viewObs) viewObs.observe(node);
+      else node.classList.add("in-view");
+      frag.appendChild(node);
+    }
+    gridEl.appendChild(frag);
+    rendered = end;
+    if (rendered >= cards.length && gridEl._sentinelEl) {
+      if (gridEl._loadObs) { gridEl._loadObs.disconnect(); gridEl._loadObs = null; }
+      gridEl._sentinelEl.remove();
+      gridEl._sentinelEl = null;
+    }
+  };
+
+  appendNextChunk();
+
+  if (useChunking && rendered < cards.length) {
+    const sentinel = document.createElement("div");
+    sentinel.className = "deck-load-sentinel";
+    sentinel.style.cssText = "height:40px;width:100%;display:grid;place-items:center;color:var(--text-muted);font-size:12px;margin-top:8px;";
+    sentinel.textContent = "Загрузка следующих карт...";
+    gridEl.parentElement.insertBefore(sentinel, gridEl.nextSibling);
+    gridEl._sentinelEl = sentinel;
+
+    if ("IntersectionObserver" in window) {
+      const loadObs = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            appendNextChunk();
+          }
+        },
+        { root: scrollContainer || null, rootMargin: "450px 0px" }
+      );
+      loadObs.observe(sentinel);
+      gridEl._loadObs = loadObs;
+    } else {
+      sentinel.onclick = () => appendNextChunk();
+    }
+  }
+}
+
 function flipReorderDeckGrid(gridEl, sortedCards, sortMode, scrollContainer = null) {
   if (!gridEl) return;
+  if (sortedCards.length > 140 || gridEl._chunked) {
+    mountSmartDeckGrid(gridEl, sortedCards, scrollContainer);
+    return;
+  }
   const savedScroll = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
   const firstRects = new Map();
   const existingNodes = new Map();
@@ -395,17 +500,15 @@ function flipReorderDeckGrid(gridEl, sortedCards, sortMode, scrollContainer = nu
     let node = existingNodes.get(c.id);
     const glow = cardGlowClassAndStyle(c, idx);
     if (!node) {
-      node = document.createElement("div");
-      node.className = glow.cls;
-      node.dataset.cardId = c.id;
-      node.setAttribute("style", glow.style);
-      node.innerHTML = `<img class="${currentCat().isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" /><span>${esc(c.name)}</span>`;
+      node = createDeckCardNode(c, idx, currentCat().isSquare);
     } else {
-      node.className = glow.cls;
+      const wasInView = node.classList.contains("in-view");
+      node.className = glow.cls + (wasInView ? " in-view" : "");
       node.style.setProperty("--rc", rarityHexCss(c.rarity));
     }
     gridEl.appendChild(node);
   });
+  attachInViewObserver(gridEl, scrollContainer);
 
   // Сохраняем позицию скролла на том же месте, где был пользователь
   if (scrollContainer) {
@@ -1752,19 +1855,7 @@ function renderDeckOverlay() {
               ? `<div id="ov-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
               : ""
           }
-          <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="deck-overlay-grid">
-            ${list
-              .map((c, idx) => {
-                const g = cardGlowClassAndStyle(c, idx);
-                return `
-              <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
-                <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
-                <span>${esc(c.name)}</span>
-              </div>
-            `;
-              })
-              .join("")}
-          </div>
+          <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="deck-overlay-grid"></div>
         </div>
       </div>
     </div>
@@ -1778,6 +1869,7 @@ function renderDeckOverlay() {
 
   const scrollEl = document.getElementById("deck-overlay-scroll");
   const gridEl = document.getElementById("deck-overlay-grid");
+  mountSmartDeckGrid(gridEl, list, scrollEl);
   const countEl = document.getElementById("deck-overlay-count");
   const applyOverlayUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
@@ -1888,19 +1980,7 @@ function openSpyGuessModal() {
           <input class="input" id="guess-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(query)}" style="height:44px;margin-bottom:0;" />
           ${cat.isHearthstone ? "" : renderSortButtonsHtml(cat.sortModes, sortMode, "gsort")}
           <div style="overflow-y:auto;flex:1;margin-top:8px;" id="guess-scroll">
-            <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="guess-grid" style="margin-top:0;gap:8px;">
-              ${initialList
-                .map((c, idx) => {
-                  const g = cardGlowClassAndStyle(c, idx);
-                  return `
-                <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
-                  <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
-                  <span>${esc(c.name)}</span>
-                </div>
-              `;
-                })
-                .join("")}
-            </div>
+            <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="guess-grid" style="margin-top:0;gap:8px;"></div>
           </div>
         </div>
       </div>
@@ -1913,6 +1993,7 @@ function openSpyGuessModal() {
 
     const scrollEl = document.getElementById("guess-scroll");
     const gridEl = document.getElementById("guess-grid");
+    mountSmartDeckGrid(gridEl, initialList, scrollEl);
     const applyGuessUpdate = () => {
       const sorted = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab);
       flipReorderDeckGrid(gridEl, sorted, sortMode, scrollEl);
@@ -3158,19 +3239,7 @@ function renderDeck() {
           ? `<div id="deck-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
           : ""
       }
-      <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="deck-grid">
-        ${list
-          .map((c, idx) => {
-            const g = cardGlowClassAndStyle(c, idx);
-            return `
-          <div class="${g.cls}" data-card-id="${esc(c.id)}" style="${g.style}">
-            <img class="${cat.isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" />
-            <span>${esc(c.name)}</span>
-          </div>
-        `;
-          })
-          .join("")}
-      </div>
+      <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="deck-grid"></div>
     </div>
   `;
 
@@ -3180,6 +3249,7 @@ function renderDeck() {
   };
 
   const gridEl = document.getElementById("deck-grid");
+  mountSmartDeckGrid(gridEl, list, null);
   const countEl = document.getElementById("deck-count");
   const applyDeckUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
