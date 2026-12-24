@@ -163,17 +163,17 @@ function rarityHexCss(rarity, catId = state.category) {
 }
 
 function cardGlowClassAndStyle(card, idx = 0) {
-  const delay = ((idx % 6) * 0.35).toFixed(2);
+  const delay = (-((idx % 7) * 0.42)).toFixed(2);
   if (card.rarity === "ultra_legendary") {
     return {
       cls: "deck-item rarity-ultra",
-      style: `animation-delay:${delay}s;`,
+      style: `--od:${delay}s;`,
     };
   }
   const hex = rarityHexCss(card.rarity);
   return {
     cls: "deck-item rarity-glow",
-    style: `--rc:${hex};animation-delay:${delay}s;`,
+    style: `--rc:${hex};--od:${delay}s;`,
   };
 }
 
@@ -812,14 +812,17 @@ function showCardPreviewModal(card, appendToOverlay = false) {
     const v = activeIdx >= 0 ? variants[activeIdx] : null;
     const imgSrc = v ? variantImgUrl(v) : cardImgUrl(card);
     const title = v ? (v.name || card.name) : card.name;
-    const accent = !v ? "var(--gold)" : v.kind === "evo" ? "#c06bff" : "#42e2f5";
-    const borderCol = !v ? "var(--gold-border)" : v.kind === "evo" ? "rgba(192,107,255,0.7)" : "rgba(66,226,245,0.7)";
+    const rarityHex = rarityHexCss(card.rarity);
+    const accent = !v ? rarityHex : v.kind === "evo" ? "#c06bff" : "#42e2f5";
+    const isUltraModal = !v && card.rarity === "ultra_legendary";
+    const modalCls = isUltraModal ? "card-preview-modal rarity-modal-ultra" : "card-preview-modal rarity-modal-glow";
+    const modalStyle = isUltraModal ? "" : `--rc:${accent};`;
     const metaText = cat.hasElixir
       ? `${card.typeLabel || "Воин"} • ${card.rarityLabel || ""} • ${card.elixirLabel || "?"} эл.`
       : `${card.typeLabel || ""} • ${card.rarityLabel || ""}`;
 
     modal.innerHTML = `
-      <div class="card-preview-modal" style="border-color:${borderCol};">
+      <div class="${modalCls}" style="${modalStyle}">
         ${
           variants.length > 0
             ? `
