@@ -785,13 +785,18 @@ html, body {
   z-index: -2;
   background: conic-gradient(
     from 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 26%, transparent) 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 26%, transparent) 190deg,
-    var(--rc, #e8c872) 280deg,
-    #ffffff 342deg,
-    color-mix(in srgb, var(--rc, #e8c872) 26%, transparent) 360deg
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 0deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 50deg,
+    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 96deg,
+    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 130deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 155deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 230deg,
+    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 276deg,
+    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 310deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 335deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 360deg
   );
-  animation: orbitSpin 3s linear infinite;
+  animation: orbitSpin 3.2s linear infinite;
   animation-delay: var(--od, 0s);
 }
 
@@ -802,15 +807,23 @@ html, body {
   z-index: -2;
   background: conic-gradient(
     from 0deg,
-    #ff4d6d,
-    #ffb703,
-    #4ade80,
-    #38bdf8,
-    #818cf8,
-    #c084fc,
-    #ff4d6d
+    rgba(129, 140, 248, 0.2) 0deg,
+    rgba(129, 140, 248, 0.2) 30deg,
+    rgba(255, 77, 109, 0.9) 58deg,
+    rgba(255, 183, 3, 0.92) 86deg,
+    rgba(74, 222, 128, 0.92) 112deg,
+    rgba(56, 189, 248, 0.9) 136deg,
+    rgba(192, 132, 252, 0.85) 158deg,
+    rgba(129, 140, 248, 0.2) 180deg,
+    rgba(129, 140, 248, 0.2) 210deg,
+    rgba(255, 77, 109, 0.9) 238deg,
+    rgba(255, 183, 3, 0.92) 266deg,
+    rgba(74, 222, 128, 0.92) 292deg,
+    rgba(56, 189, 248, 0.9) 316deg,
+    rgba(192, 132, 252, 0.85) 338deg,
+    rgba(129, 140, 248, 0.2) 360deg
   );
-  animation: orbitSpin 2.6s linear infinite;
+  animation: orbitSpin 3s linear infinite;
   animation-delay: var(--od, 0s);
 }
 
@@ -840,13 +853,18 @@ html, body {
   z-index: -2;
   background: conic-gradient(
     from 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 28%, transparent) 0deg,
-    color-mix(in srgb, var(--rc, #e8c872) 28%, transparent) 185deg,
-    var(--rc, #e8c872) 275deg,
-    #ffffff 342deg,
-    color-mix(in srgb, var(--rc, #e8c872) 28%, transparent) 360deg
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 0deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 50deg,
+    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 96deg,
+    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 130deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 155deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 230deg,
+    color-mix(in srgb, var(--rc, #e8c872) 68%, transparent) 276deg,
+    color-mix(in srgb, var(--rc, #e8c872) 96%, white 12%) 310deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 335deg,
+    color-mix(in srgb, var(--rc, #e8c872) 18%, transparent) 360deg
   );
-  animation: orbitSpin 3.2s linear infinite;
+  animation: orbitSpin 3.4s linear infinite;
 }
 
 .card-preview-modal.rarity-modal-ultra::before {
@@ -856,15 +874,23 @@ html, body {
   z-index: -2;
   background: conic-gradient(
     from 0deg,
-    #ff4d6d,
-    #ffb703,
-    #4ade80,
-    #38bdf8,
-    #818cf8,
-    #c084fc,
-    #ff4d6d
+    rgba(129, 140, 248, 0.2) 0deg,
+    rgba(129, 140, 248, 0.2) 30deg,
+    rgba(255, 77, 109, 0.9) 58deg,
+    rgba(255, 183, 3, 0.92) 86deg,
+    rgba(74, 222, 128, 0.92) 112deg,
+    rgba(56, 189, 248, 0.9) 136deg,
+    rgba(192, 132, 252, 0.85) 158deg,
+    rgba(129, 140, 248, 0.2) 180deg,
+    rgba(129, 140, 248, 0.2) 210deg,
+    rgba(255, 77, 109, 0.9) 238deg,
+    rgba(255, 183, 3, 0.92) 266deg,
+    rgba(74, 222, 128, 0.92) 292deg,
+    rgba(56, 189, 248, 0.9) 316deg,
+    rgba(192, 132, 252, 0.85) 338deg,
+    rgba(129, 140, 248, 0.2) 360deg
   );
-  animation: orbitSpin 2.6s linear infinite;
+  animation: orbitSpin 3s linear infinite;
 }
 
 .card-preview-modal.rarity-modal-glow::after,
