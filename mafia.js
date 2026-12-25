@@ -371,7 +371,7 @@ function stopPoll() {
 async function putMafiaRoom(room) {
   mafiaState.room = room;
   renderHostApp();
-  await fbReq("PUT", `/mafia_rooms/${room.code}.json`, room);
+  await fbReq("PUT", `/rooms/mafia_${room.code}.json`, room);
 }
 
 function startPoll(code) {
@@ -382,7 +382,7 @@ function startPoll(code) {
       return;
     }
     try {
-      const latest = await fbReq("GET", `/mafia_rooms/${code}.json`);
+      const latest = await fbReq("GET", `/rooms/mafia_${code}.json`);
       if (!latest) {
         stopPoll();
         mafiaState.room = null;
@@ -449,7 +449,7 @@ async function mafiaCreateRoom() {
     updatedAt: Date.now(),
   };
   try {
-    await fbReq("PUT", `/mafia_rooms/${code}.json`, room);
+    await fbReq("PUT", `/rooms/mafia_${code}.json`, room);
     mafiaState.myId = pid;
     mafiaState.room = room;
     mafiaState.copiedCode = false;
@@ -473,7 +473,7 @@ async function mafiaJoinRoom() {
   renderHostApp();
 
   try {
-    const existing = await fbReq("GET", `/mafia_rooms/${code}.json`);
+    const existing = await fbReq("GET", `/rooms/mafia_${code}.json`);
     if (!existing) {
       mafiaState.error = `Комната ${code} не найдена.`;
       return;
@@ -484,7 +484,7 @@ async function mafiaJoinRoom() {
     }
     const pid = genId();
     const me = { id: pid, name, isHost: false, role: "", alive: true };
-    await fbReq("PUT", `/mafia_rooms/${code}/players/${pid}.json`, me);
+    await fbReq("PUT", `/rooms/mafia_${code}/players/${pid}.json`, me);
     mafiaState.myId = pid;
     mafiaState.room = { ...existing, players: { ...(existing.players || {}), [pid]: me } };
     deps.setRoute("mafia_room");
@@ -506,8 +506,8 @@ export async function mafiaLeaveRoom(goToStart = false) {
   renderHostApp();
   if (r && pid) {
     try {
-      if (r.hostId === pid) await fbReq("DELETE", `/mafia_rooms/${r.code}.json`);
-      else await fbReq("DELETE", `/mafia_rooms/${r.code}/players/${pid}.json`);
+      if (r.hostId === pid) await fbReq("DELETE", `/rooms/mafia_${r.code}.json`);
+      else await fbReq("DELETE", `/rooms/mafia_${r.code}/players/${pid}.json`);
     } catch {}
   }
 }
@@ -520,7 +520,7 @@ async function mafiaConfirmNightChoice(targetId) {
   const target = r.players?.[targetId];
   if (!target) return;
 
-  const latest = (await fbReq("GET", `/mafia_rooms/${r.code}.json`).catch(() => r)) || r;
+  const latest = (await fbReq("GET", `/rooms/mafia_${r.code}.json`).catch(() => r)) || r;
   if (latest.phase !== "NIGHT" || latest.activeNightRole !== actor.role) return;
 
   const newPending = { ...(latest.pendingTargets || {}), [me]: targetId };
@@ -547,7 +547,7 @@ async function mafiaConfirmNightChoice(targetId) {
 
   setTimeout(async () => {
     try {
-      const after = (await fbReq("GET", `/mafia_rooms/${r.code}.json`)) || intermediate;
+      const after = (await fbReq("GET", `/rooms/mafia_${r.code}.json`)) || intermediate;
       if (after.phase !== "NIGHT" || after.activeNightRole !== actor.role) return;
       const recorded = { ...after };
       if (actor.role === "commissar") {
@@ -1377,7 +1377,7 @@ export function renderMafiaRoom(appEl) {
       const tid = btn.dataset.mkick;
       const np = { ...(r.players || {}) };
       delete np[tid];
-      await fbReq("DELETE", `/mafia_rooms/${r.code}/players/${tid}.json`).catch(() => {});
+      await fbReq("DELETE", `/rooms/mafia_${r.code}/players/${tid}.json`).catch(() => {});
       await putMafiaRoom({ ...r, players: np, updatedAt: Date.now() });
     };
   });
@@ -1491,7 +1491,7 @@ export function renderMafiaRoom(appEl) {
       const np = { ...(r.pendingTargets || {}), [myId]: tid };
       mafiaState.room = { ...r, pendingTargets: np };
       renderHostApp();
-      await fbReq("PUT", `/mafia_rooms/${r.code}/pendingTargets/${myId}.json`, tid).catch(() => {});
+      await fbReq("PUT", `/rooms/mafia_${r.code}/pendingTargets/${myId}.json`, tid).catch(() => {});
     };
   });
   const confNight = document.getElementById("m-confirm-night");
