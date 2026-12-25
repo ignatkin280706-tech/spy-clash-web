@@ -280,9 +280,9 @@
     "hsDescription": "Когда вы продаете это существо, вы получаете щупальце 1/1.",
     "bgTier": 1,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 3,
     "bgHealth": 2,
     "bgCoinCost": -1,
@@ -516,9 +516,9 @@
     "hsDescription": "Боевой клич: ваше божество получает +2/+1.",
     "bgTier": 1,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 2,
     "bgHealth": 3,
     "bgCoinCost": -1,
@@ -812,9 +812,9 @@
     "hsDescription": "Когда вы продаете это существо, вы получаете 2 случайных заклинания таверны. Применив одно из них, вы сбрасываете второе.",
     "bgTier": 2,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 1,
     "bgHealth": 3,
     "bgCoinCost": -1,
@@ -1076,9 +1076,9 @@
     "hsDescription": "Активация (0): вы сбрасываете карту. Ваше божество получает +2/+2.",
     "bgTier": 2,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 3,
     "bgHealth": 4,
     "bgCoinCost": -1,
@@ -1266,9 +1266,9 @@
     "hsDescription": "Предсмертный хрип: призывает щупальце 1/1. Ваши существа получают +1 к атаке.",
     "bgTier": 2,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 2,
     "bgHealth": 1,
     "bgCoinCost": -1,
@@ -1864,9 +1864,9 @@
     "hsDescription": "Перерождение. Активация (0): вы сбрасываете карту, и ваша крайняя левая аберрация получает «Перерождение» до следующего хода.",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 5,
     "bgHealth": 1,
     "bgCoinCost": -1,
@@ -2030,9 +2030,9 @@
     "hsDescription": "Провокация. Перерождение. Предсмертный хрип: ваше божество получает +2/+1.",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 2,
     "bgHealth": 1,
     "bgCoinCost": -1,
@@ -2362,9 +2362,9 @@
     "hsDescription": "После того как вы сбрасываете карту (кроме хрономальных), вы передаете ее простую копию. (Один раз за ход.)",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 5,
     "bgHealth": 6,
     "bgCoinCost": -1,
@@ -2648,9 +2648,9 @@
     "hsDescription": "После того как вы призываете аберрацию, это существо и ваше божество получают +2/+1.",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 1,
     "bgHealth": 6,
     "bgCoinCost": -1,
@@ -2696,9 +2696,9 @@
     "hsDescription": "Активация (0): вы сбрасываете карту и получаете случайное заклинание таверны.",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 2,
     "bgHealth": 2,
     "bgCoinCost": -1,
@@ -3523,9 +3523,9 @@
     "hsDescription": "Когда вы продаете это существо, вы получаете 2 случайные аберрации. Разыграв одну из них, вы сбрасываете вторую.",
     "bgTier": 4,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 4,
     "bgHealth": 2,
     "bgCoinCost": -1,
@@ -3643,9 +3643,9 @@
     "hsDescription": "Боевой раж: вы получаете «Растущую слизь».",
     "bgTier": 4,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 4,
     "bgHealth": 6,
     "bgCoinCost": -1,
@@ -4025,9 +4025,9 @@
     "hsDescription": "Предсмертный хрип: призывает два щупальца 1/1. Они получают атаку этого существа.",
     "bgTier": 4,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 6,
     "bgHealth": 4,
     "bgCoinCost": -1,
@@ -4143,9 +4143,9 @@
     "hsDescription": "Когда вы сбрасываете карту, это существо и ваше божество получают +4/+4.",
     "bgTier": 4,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 4,
     "bgHealth": 4,
     "bgCoinCost": -1,
@@ -4285,9 +4285,9 @@
     "hsDescription": "Месть (3): ваше божество получает +7/+7.",
     "bgTier": 4,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 2,
     "bgHealth": 7,
     "bgCoinCost": -1,
@@ -4476,9 +4476,9 @@
     "hsDescription": "Активация (0): вы сбрасываете карту и получаете случайную аберрацию.",
     "bgTier": 4,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 6,
     "bgHealth": 2,
     "bgCoinCost": -1,
@@ -5918,9 +5918,9 @@
     "hsDescription": "Боевой клич и предсмертный хрип: вы получаете «Растущую слизь».",
     "bgTier": 5,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 5,
     "bgHealth": 3,
     "bgCoinCost": -1,
@@ -6014,9 +6014,9 @@
     "hsDescription": "Боевой клич, предсмертный хрип и боевой раж: божества вашей команды получают +4/+4.",
     "bgTier": 5,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 8,
     "bgHealth": 8,
     "bgCoinCost": -1,
@@ -6346,9 +6346,9 @@
     "hsDescription": "Активация (0): вы сбрасываете выбранную карту и соседние с ней. Вы получаете 1 золотой за каждую сброшенную карту.",
     "bgTier": 5,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 4,
     "bgHealth": 8,
     "bgCoinCost": -1,
@@ -6395,9 +6395,9 @@
     "hsDescription": "После того как вы призываете аберрацию, она получает +3 к атаке. (Улучшается за каждую карту, которую вы сбросили в этом матче!)",
     "bgTier": 5,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 4,
     "bgHealth": 9,
     "bgCoinCost": -1,
@@ -6443,9 +6443,9 @@
     "hsDescription": "Когда вы сбрасываете карту, другие ваши существа получают +4/+4.",
     "bgTier": 5,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 3,
     "bgHealth": 9,
     "bgCoinCost": -1,
@@ -6467,9 +6467,9 @@
     "hsDescription": "Когда вы сбрасываете карту, ваше божество получает +1/+1, а этот эффект улучшается.",
     "bgTier": 5,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 3,
     "bgHealth": 6,
     "bgCoinCost": -1,
@@ -7233,9 +7233,9 @@
     "hsDescription": "Месть (4): наносит урон, равный атаке этого существа, существу противника с наибольшим здоровьем.",
     "bgTier": 6,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 5,
     "bgHealth": 11,
     "bgCoinCost": -1,
@@ -7808,9 +7808,9 @@
     "hsDescription": "Когда вы кладете карту в руку, ваше божество получает +5/+5.",
     "bgTier": 6,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 10,
     "bgHealth": 10,
     "bgCoinCost": -1,
@@ -8370,9 +8370,9 @@
     "hsDescription": "Когда вы применяете заклинание таверны, ваши существа и божество получают +3/+3.",
     "bgTier": 7,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 10,
     "bgHealth": 13,
     "bgCoinCost": -1,
@@ -16916,9 +16916,9 @@
     "hsDescription": "Когда вы применяете заклинание к этому существу, вы получаете растущую слизь. (2 раза за ход.)",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 3,
     "bgHealth": 4,
     "bgCoinCost": -1,
@@ -17008,9 +17008,9 @@
     "hsDescription": "После того как вы сбрасываете существо, это существо получает его бонусные свойства и характеристики.",
     "bgTier": 3,
     "bgRaces": [
-      "ABERRATION"
+      "Аберрация"
     ],
-    "bgRaceLabel": "ABERRATION",
+    "bgRaceLabel": "Аберрация",
     "bgAttack": 2,
     "bgHealth": 8,
     "bgCoinCost": -1,
