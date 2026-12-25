@@ -5,6 +5,20 @@ const appEl = document.getElementById("app");
 const overlayRoot = document.getElementById("overlay-root");
 
 const CATEGORIES = {
+  classic_spy: {
+    id: "classic_spy",
+    title: "Обычный Шпион",
+    icon: "icon-512.png",
+    deckTitle: "Список локаций",
+    deckShort: "Локации",
+    itemWord: "локаций",
+    searchPlaceholder: "Поиск локации...",
+    hasElixir: false,
+    isSquare: true,
+    isClassicSpy: true,
+    folder: "",
+    sortModes: [],
+  },
   clash_royale: {
     id: "clash_royale",
     title: "Clash Royale",
@@ -100,13 +114,15 @@ function hasAnyHsPool() {
 
 const state = {
   cardsByCat: {
+    classic_spy: [],
     clash_royale: [],
     brawl_stars: [],
     hearthstone: [],
     hs_bg: [],
     hs_heroes: [],
   },
-  category: "clash_royale",
+  category: "classic_spy",
+  classicGroup: null,
   hsPools: loadHsPools(),
   hsPoolTab: "standard", // standard | bg | heroes
   hsFilter: { types: new Set(), rarities: new Set(), sets: new Set(), classes: new Set() },
@@ -283,11 +299,15 @@ function matchesHsFilter(card, f = state.hsFilter) {
   return true;
 }
 
-function getSortedDeckCards(searchText, sortMode, hsFilterObj = state.hsFilter, poolTab = state.hsPoolTab) {
+function getSortedDeckCards(searchText, sortMode, hsFilterObj = state.hsFilter, poolTab = state.hsPoolTab, locGroup = state.classicGroup) {
   const cat = currentCat();
   const q = (searchText || "").trim().toLowerCase();
   const list = cat.isHearthstone ? activeHsDeckCards(poolTab) : activeCards();
   let base = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : [...list];
+  if (cat.isClassicSpy) {
+    if (locGroup) base = base.filter((c) => c.typeLabel === locGroup);
+    return base.sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  }
   if (cat.isHearthstone) {
     if (poolTab === "bg") {
       base = base.filter((c) => matchesBgFilter(c, state.bgFilter));
@@ -381,7 +401,11 @@ function createDeckCardNode(c, idx, isSquare = currentCat().isSquare) {
   node.className = glow.cls;
   node.dataset.cardId = c.id;
   node.setAttribute("style", glow.style);
-  node.innerHTML = `<img class="${isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" decoding="async" /><span>${esc(c.name)}</span>`;
+  if (c.emoji) {
+    node.innerHTML = `<div class="loc-emoji-thumb">${esc(c.emoji)}</div><span>${esc(c.name)}</span>`;
+  } else {
+    node.innerHTML = `<img class="${isSquare ? "square-art" : ""}" src="${cardImgUrl(c)}" alt="${esc(c.name)}" loading="lazy" decoding="async" /><span>${esc(c.name)}</span>`;
+  }
   return node;
 }
 
@@ -528,6 +552,7 @@ function variantImgUrl(variant) {
 function findCardById(id) {
   return (
     activeCards().find((c) => c.id === id) ||
+    state.cardsByCat.classic_spy.find((c) => c.id === id) ||
     state.cardsByCat.clash_royale.find((c) => c.id === id) ||
     state.cardsByCat.brawl_stars.find((c) => c.id === id) ||
     state.cardsByCat.hearthstone.find((c) => c.id === id) ||
@@ -1049,6 +1074,49 @@ function showExitConfirmModal(onConfirm) {
     modal.remove();
     onConfirm();
   };
+}
+
+function placesWord(n) {
+  const m100 = n % 100;
+  const m10 = n % 10;
+  if (m100 >= 11 && m100 <= 14) return "мест";
+  if (m10 === 1) return "место";
+  if (m10 >= 2 && m10 <= 4) return "места";
+  return "мест";
+}
+
+function renderClassicCatBarHtml(barId, activeGroup = state.classicGroup) {
+  const all = state.cardsByCat.classic_spy || [];
+  const groups = [];
+  const seen = new Map();
+  all.forEach((loc) => {
+    if (!seen.has(loc.typeLabel)) {
+      const entry = { label: loc.typeLabel, count: 0, rarity: loc.rarity };
+      seen.set(loc.typeLabel, entry);
+      groups.push(entry);
+    }
+    seen.get(loc.typeLabel).count += 1;
+  });
+  return `
+    <div class="loc-cat-bar" id="${barId}">
+      <button class="loc-cat-btn ${activeGroup === null ? "active" : ""}" data-locg="" style="--rc:#e8c872;">
+        <span class="loc-cat-title">Все</span>
+        <span class="loc-cat-count">${all.length} ${placesWord(all.length)}</span>
+      </button>
+      ${groups
+        .map((g) => {
+          const hex = rarityHexCss(g.rarity, "classic_spy");
+          const isAct = activeGroup === g.label;
+          return `
+            <button class="loc-cat-btn ${isAct ? "active" : ""}" data-locg="${esc(g.label)}" style="--rc:${hex};">
+              <span class="loc-cat-title">${esc(g.label)}</span>
+              <span class="loc-cat-count">${g.count} ${placesWord(g.count)}</span>
+            </button>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
 }
 
 function renderHsPoolSelectorHtml() {
@@ -1717,14 +1785,17 @@ function showCardPreviewModal(card, appendToOverlay = false) {
           </div>
         `;
     } else {
+      const artHtml = card.emoji
+        ? `<div class="loc-emoji-large preview-close-trigger" style="cursor:pointer;">${esc(card.emoji)}</div>`
+        : `<img src="${imgSrc}" alt="${esc(title)}" class="${hasVoices ? "preview-voice-trigger" : "preview-close-trigger"} ${cat.isSquare ? "square-art" : ""}" style="cursor:pointer;" />`;
       bodyHtml = `
-          <img src="${imgSrc}" alt="${esc(title)}" class="${hasVoices ? "preview-voice-trigger" : "preview-close-trigger"} ${cat.isSquare ? "square-art" : ""}" style="cursor:pointer;" />
+          ${artHtml}
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;">
             <span style="font-size:24px;font-weight:800;color:${accent};">${esc(title)}</span>
             ${hasVoices ? `<span class="preview-voice-trigger" style="font-size:20px;cursor:pointer;" title="Реплика">🔊</span>` : ""}
           </div>
           <div style="margin-top:8px;">
-            <span class="pill">${esc(metaText)}</span>
+            <span class="pill">${esc(card.emoji ? card.typeLabel : metaText)}</span>
           </div>
           <div class="preview-close-trigger" style="font-size:12px;color:var(--text-muted);margin-top:8px;cursor:pointer;">
             ${hasVoices ? "Нажмите на бойца для фразы • Закрыть" : "Нажмите, чтобы закрыть"}
@@ -1787,13 +1858,15 @@ function renderDeckOverlay() {
   const total = cat.isHearthstone ? activeHsDeckCards().length : activeCards().length;
   if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
   const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
-  const hsFilterBar = !cat.isHearthstone
-    ? renderSortButtonsHtml(cat.sortModes, state.deckSort, "ovsort")
-    : state.hsPoolTab === "bg"
-      ? renderBgFilterBarHtml("ov-bgf-bar")
-      : state.hsPoolTab === "heroes"
-        ? renderHeroFilterBarHtml("ov-hf-bar")
-        : renderHsFilterBarHtml(state.hsFilter, "ov-hsf-bar");
+  const hsFilterBar = cat.isClassicSpy
+    ? renderClassicCatBarHtml("ov-locg-bar", state.classicGroup)
+    : !cat.isHearthstone
+      ? renderSortButtonsHtml(cat.sortModes, state.deckSort, "ovsort")
+      : state.hsPoolTab === "bg"
+        ? renderBgFilterBarHtml("ov-bgf-bar")
+        : state.hsPoolTab === "heroes"
+          ? renderHeroFilterBarHtml("ov-hf-bar")
+          : renderHsFilterBarHtml(state.hsFilter, "ov-hsf-bar");
   const countWord = cat.isHearthstone && state.hsPoolTab === "heroes" ? "героев" : cat.itemWord;
 
   overlayRoot.innerHTML = `
@@ -1852,7 +1925,18 @@ function renderDeckOverlay() {
     applyOverlayUpdate();
   };
 
-  if (cat.isHearthstone) {
+  if (cat.isClassicSpy) {
+    const locBar = document.getElementById("ov-locg-bar");
+    if (locBar) {
+      locBar.onclick = (e) => {
+        const btn = e.target.closest("[data-locg]");
+        if (!btn) return;
+        const g = btn.dataset.locg || null;
+        state.classicGroup = state.classicGroup === g ? null : g;
+        renderDeckOverlay();
+      };
+    }
+  } else if (cat.isHearthstone) {
     document.getElementById("ov-hstab-bar").onclick = (e) => {
       const btn = e.target.closest("[data-hstab]");
       if (!btn) return;
@@ -1918,14 +2002,15 @@ function openSpyGuessModal() {
   let query = "";
   let sortMode = "name";
   let guessTab = state.hsPoolTab || "standard";
+  let guessLocGroup = null;
 
   const drawGuessModal = () => {
-    const initialList = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab);
+    const initialList = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab, guessLocGroup);
     overlayRoot.innerHTML = `
       <div class="modal-backdrop" id="guess-backdrop">
         <div class="glass-card" style="width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
           <div class="row-between" style="margin-bottom:8px;">
-            <div style="font-size:18px;font-weight:700;color:var(--gold);">${cat.isHearthstone ? "Угадать карту / героя" : cat.hasElixir ? "Угадать карту" : "Угадать персонажа"}</div>
+            <div style="font-size:18px;font-weight:700;color:var(--gold);">${cat.isClassicSpy ? "Угадать локацию" : cat.isHearthstone ? "Угадать карту / героя" : cat.hasElixir ? "Угадать карту" : "Угадать персонажа"}</div>
             <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
           </div>
           ${
@@ -1938,7 +2023,7 @@ function openSpyGuessModal() {
               : ""
           }
           <input class="input" id="guess-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(query)}" style="height:44px;margin-bottom:0;" />
-          ${cat.isHearthstone ? "" : renderSortButtonsHtml(cat.sortModes, sortMode, "gsort")}
+          ${cat.isClassicSpy ? renderClassicCatBarHtml("glocg-bar", guessLocGroup) : cat.isHearthstone ? "" : renderSortButtonsHtml(cat.sortModes, sortMode, "gsort")}
           <div style="overflow-y:auto;flex:1;margin-top:8px;" id="guess-scroll">
             <div class="deck-grid ${cat.isHearthstone ? "hs-grid" : ""}" id="guess-grid" style="margin-top:0;gap:8px;"></div>
           </div>
@@ -1955,9 +2040,20 @@ function openSpyGuessModal() {
     const gridEl = document.getElementById("guess-grid");
     mountSmartDeckGrid(gridEl, initialList, scrollEl);
     const applyGuessUpdate = () => {
-      const sorted = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab);
+      const sorted = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab, guessLocGroup);
       flipReorderDeckGrid(gridEl, sorted, sortMode, scrollEl);
     };
+
+    const glocBar = document.getElementById("glocg-bar");
+    if (glocBar) {
+      glocBar.onclick = (e) => {
+        const btn = e.target.closest("[data-locg]");
+        if (!btn) return;
+        const g = btn.dataset.locg || null;
+        guessLocGroup = guessLocGroup === g ? null : g;
+        drawGuessModal();
+      };
+    }
 
     document.getElementById("guess-search").oninput = (e) => {
       query = e.target.value;
@@ -2096,6 +2192,17 @@ function renderCategories() {
         </div>
       </div>
 
+      <div class="glass-card gold clickable" id="cat-classic">
+        <div class="mode-row">
+          <img src="icon-512.png" alt="Обычный Шпион" class="cat-icon" style="background:#fff;" />
+          <div style="flex:1;">
+            <div class="mode-title" style="font-size:19px;">Обычный Шпион</div>
+            <div class="mode-desc">${state.cardsByCat.classic_spy.length} локаций • 8 категорий мест</div>
+          </div>
+          <div style="color:var(--gold);font-size:22px;">›</div>
+        </div>
+      </div>
+
       <div class="glass-card gold clickable" id="cat-clash">
         <div class="mode-row">
           <img src="assets/cat_clash.png" alt="Clash Royale" class="cat-icon" />
@@ -2133,6 +2240,12 @@ function renderCategories() {
 
   document.getElementById("cat-back").onclick = () => {
     state.route = "start";
+    render();
+  };
+  document.getElementById("cat-classic").onclick = () => {
+    state.category = "classic_spy";
+    state.classicGroup = null;
+    state.route = "home";
     render();
   };
   document.getElementById("cat-clash").onclick = () => {
@@ -2558,13 +2671,13 @@ function renderPassReveal() {
                 <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
                 <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
                 <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
-                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().isHearthstone ? "Вы не знаете карту/героя Hearthstone. Маскируйтесь!" : currentCat().hasElixir ? "Вы не знаете карту Clash Royale. Маскируйтесь!" : "Вы не знаете персонажа Brawl Stars. Маскируйтесь!"}
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().isClassicSpy ? "Вы не знаете загаданную локацию. Маскируйтесь!" : currentCat().isHearthstone ? "Вы не знаете карту/героя Hearthstone. Маскируйтесь!" : currentCat().hasElixir ? "Вы не знаете карту Clash Royale. Маскируйтесь!" : "Вы не знаете персонажа Brawl Stars. Маскируйтесь!"}
                 </div>
               `
                 : `
-                <img class="card-art-large" src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="margin:14px 0 12px;" />
+                ${r.card.emoji ? `<div class="loc-emoji-large">${esc(r.card.emoji)}</div>` : `<img class="card-art-large" src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="margin:14px 0 12px;" />`}
                 <div style="font-size:24px;font-weight:800;color:var(--gold);">${esc(r.card.name)}</div>
-                <div style="font-size:13px;color:var(--text-sec);margin-top:4px;">Вычислите шпиона, не называя карту</div>
+                <div style="font-size:13px;color:var(--text-sec);margin-top:4px;">${currentCat().isClassicSpy ? `${esc(r.card.typeLabel)} • Вычислите шпиона, не называя локацию` : "Вычислите шпиона, не называя карту"}</div>
               `
             }
           </div>
@@ -2694,10 +2807,14 @@ function renderPassResult() {
       </div>
 
       <div class="glass-card gold" style="text-align:center;padding:20px;">
-        <span class="pill">${currentCat().hasElixir ? "ЗАГАДАННАЯ КАРТА" : "ЗАГАДАННЫЙ ПЕРСОНАЖ"}</span>
-        <div style="margin:16px auto 12px;width:78%;max-width:280px;">
-          <img src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="width:100%;aspect-ratio:${currentCat().isSquare ? "1/1" : "97/120"};object-fit:${currentCat().isSquare ? "cover" : "fill"};border-radius:18px;display:block;" />
-        </div>
+        <span class="pill">${currentCat().isClassicSpy ? "ЗАГАДАННАЯ ЛОКАЦИЯ" : currentCat().hasElixir ? "ЗАГАДАННАЯ КАРТА" : "ЗАГАДАННЫЙ ПЕРСОНАЖ"}</span>
+        ${
+          r.card.emoji
+            ? `<div class="loc-emoji-large">${esc(r.card.emoji)}</div>`
+            : `<div style="margin:16px auto 12px;width:78%;max-width:280px;">
+                <img src="${cardImgUrl(r.card)}" alt="${esc(r.card.name)}" style="width:100%;aspect-ratio:${currentCat().isSquare ? "1/1" : "97/120"};object-fit:${currentCat().isSquare ? "cover" : "fill"};border-radius:18px;display:block;" />
+              </div>`
+        }
         <div style="font-size:26px;font-weight:800;color:var(--gold);">${esc(r.card.name)}</div>
       </div>
 
@@ -2986,11 +3103,11 @@ function renderOnlineRoom() {
                 <img class="spy-art-large" src="assets/spy.jpg" alt="Шпион" style="margin:18px 0 14px;" />
                 <div style="font-size:26px;font-weight:900;color:var(--crimson);letter-spacing:2px;">ШПИОН</div>
                 <div style="font-size:13px;color:var(--text-sec);margin-top:6px;">
-                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().isHearthstone ? "Слушайте подсказки и угадайте карту/героя Hearthstone!" : currentCat().hasElixir ? "Слушайте подсказки и угадайте карту Clash Royale!" : "Слушайте подсказки и угадайте персонажа Brawl Stars!"}
+                  ${allies.length ? `Напарник: ${esc(allies.join(", "))}<br/>` : ""}${currentCat().isClassicSpy ? "Слушайте подсказки и угадайте загаданную локацию!" : currentCat().isHearthstone ? "Слушайте подсказки и угадайте карту/героя Hearthstone!" : currentCat().hasElixir ? "Слушайте подсказки и угадайте карту Clash Royale!" : "Слушайте подсказки и угадайте персонажа Brawl Stars!"}
                 </div>
               `
                 : `
-                ${card ? `<img class="card-art-large" src="${cardImgUrl(card)}" alt="${esc(card.name)}" style="margin:14px 0 12px;" />` : ""}
+                ${card ? (card.emoji ? `<div class="loc-emoji-large">${esc(card.emoji)}</div>` : `<img class="card-art-large" src="${cardImgUrl(card)}" alt="${esc(card.name)}" style="margin:14px 0 12px;" />`) : ""}
                 <div style="font-size:24px;font-weight:800;color:var(--gold);">${esc(r.cardName)}</div>
               `
             }
@@ -3037,7 +3154,9 @@ function renderOnlineRoom() {
         <div style="margin:12px 0;font-size:15px;">${esc(r.reason)}</div>
         ${
           card
-            ? `<div style="margin:14px auto 12px;width:78%;max-width:280px;"><img src="${cardImgUrl(card)}" style="width:100%;aspect-ratio:${currentCat().isSquare ? "1/1" : "97/120"};object-fit:${currentCat().isSquare ? "cover" : "fill"};border-radius:18px;display:block;" /></div>`
+            ? card.emoji
+              ? `<div class="loc-emoji-large">${esc(card.emoji)}</div>`
+              : `<div style="margin:14px auto 12px;width:78%;max-width:280px;"><img src="${cardImgUrl(card)}" style="width:100%;aspect-ratio:${currentCat().isSquare ? "1/1" : "97/120"};object-fit:${currentCat().isSquare ? "cover" : "fill"};border-radius:18px;display:block;" /></div>`
             : ""
         }
         <div style="font-size:26px;font-weight:800;color:var(--gold);">${esc(r.cardName)}</div>
@@ -3174,13 +3293,15 @@ function renderDeck() {
   if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
   const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
   const countWord = cat.isHearthstone && state.hsPoolTab === "heroes" ? "героев" : cat.itemWord;
-  const filterOrSortHtml = !cat.isHearthstone
-    ? renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")
-    : state.hsPoolTab === "bg"
-      ? renderBgFilterBarHtml("bgf-deck-bar")
-      : state.hsPoolTab === "heroes"
-        ? renderHeroFilterBarHtml("hf-deck-bar")
-        : renderHsFilterBarHtml(state.hsFilter, "hsf-deck-bar");
+  const filterOrSortHtml = cat.isClassicSpy
+    ? renderClassicCatBarHtml("locg-deck-bar", state.classicGroup)
+    : !cat.isHearthstone
+      ? renderSortButtonsHtml(cat.sortModes, state.deckSort, "dsort")
+      : state.hsPoolTab === "bg"
+        ? renderBgFilterBarHtml("bgf-deck-bar")
+        : state.hsPoolTab === "heroes"
+          ? renderHeroFilterBarHtml("hf-deck-bar")
+          : renderHsFilterBarHtml(state.hsFilter, "hsf-deck-bar");
 
   appEl.innerHTML = `
     <div class="screen">
@@ -3234,7 +3355,18 @@ function renderDeck() {
     applyDeckUpdate();
   };
 
-  if (cat.isHearthstone) {
+  if (cat.isClassicSpy) {
+    const locBar = document.getElementById("locg-deck-bar");
+    if (locBar) {
+      locBar.onclick = (e) => {
+        const btn = e.target.closest("[data-locg]");
+        if (!btn) return;
+        const g = btn.dataset.locg || null;
+        state.classicGroup = state.classicGroup === g ? null : g;
+        renderDeck();
+      };
+    }
+  } else if (cat.isHearthstone) {
     document.getElementById("hstab-deck-bar").onclick = (e) => {
       const btn = e.target.closest("[data-hstab]");
       if (!btn) return;
@@ -3308,9 +3440,33 @@ function renderDeck() {
 
 function renderRules() {
   const cat = currentCat();
+  const isClassic = cat.id === "classic_spy";
   const isBrawl = cat.id === "brawl_stars";
   const isHs = cat.id === "hearthstone";
-  const blocks = isHs
+  const blocks = isClassic
+    ? [
+        [
+          "Шаг 01",
+          "Раздача локаций",
+          "Все мирные игроки получают одну и ту же секретную локацию (из более чем 200 мест). Шпион локацию не знает и должен скрывать это.",
+        ],
+        [
+          "Шаг 02",
+          "Вопросы и намёки",
+          "Игроки по очереди задают вопросы о локации: какая там одежда, чем люди занимаются, какие звуки слышны, дорого ли туда попасть, в помещении это или на улице. Называть место напрямую нельзя!",
+        ],
+        [
+          "Шаг 03",
+          "Победа мирных",
+          "Вычислите шпиона по странным или слишком общим ответам и проголосуйте против него.",
+        ],
+        [
+          "Шаг 04",
+          "Победа шпиона",
+          "Не выдайте себя на голосовании ИЛИ в любой момент рискните и точно назовите загаданную локацию из списка.",
+        ],
+      ]
+    : isHs
     ? [
         [
           "Шаг 01",
@@ -3413,24 +3569,28 @@ async function init() {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
   try {
-    const [crRes, bsRes, hsRes, bgRes, heroRes] = await Promise.all([
+    const [locRes, crRes, bsRes, hsRes, bgRes, heroRes] = await Promise.all([
+      fetch("assets/classic_spy.json"),
       fetch("assets/cards.json"),
       fetch("assets/brawlers.json"),
       fetch("assets/hearthstone.json"),
       fetch("assets/hs_bg.json"),
       fetch("assets/hs_heroes.json"),
     ]);
+    const loc = await locRes.json();
     const cr = await crRes.json();
     const bs = await bsRes.json();
     const hs = await hsRes.json();
     const bg = await bgRes.json();
     const heroes = await heroRes.json();
+    state.cardsByCat.classic_spy = loc.map((c) => ({ ...c, _folder: "" }));
     state.cardsByCat.clash_royale = cr.map((c) => ({ ...c, _folder: "cards" }));
     state.cardsByCat.brawl_stars = bs.map((c) => ({ ...c, _folder: "brawlers" }));
     state.cardsByCat.hearthstone = hs.map((c) => ({ ...c, _folder: "hs_cards" }));
     state.cardsByCat.hs_bg = bg.map((c) => ({ ...c, _folder: "hs_bg" }));
     state.cardsByCat.hs_heroes = heroes.map((c) => ({ ...c, _folder: "hs_heroes" }));
   } catch {
+    state.cardsByCat.classic_spy = [];
     state.cardsByCat.clash_royale = [];
     state.cardsByCat.brawl_stars = [];
     state.cardsByCat.hearthstone = [];
