@@ -118,6 +118,14 @@ function checkWinner(room) {
   const aliveManiac = aliveActive.filter((p) => p.role === "maniac").length;
   const aliveNonMafia = aliveActive.length - aliveMafia;
 
+  if (aliveActive.length === 2 && aliveMafia === 1 && aliveManiac === 1) {
+    return {
+      ...room,
+      phase: "MODERATOR_DECISION",
+      winner: "",
+      winnerReason: "Мафия и Маньяк остались 1 на 1! Ведущий выбирает победителя.",
+    };
+  }
   if (aliveMafia > 0 && aliveMafia >= aliveNonMafia) {
     return {
       ...room,
@@ -783,7 +791,8 @@ export function renderMafiaRules(appEl) {
           Игроки по очереди выставляют кандидатов (или пропускают), затем по очереди голосуют (или пропускают). При ничьей никто не выбывает, но Ведущий может запустить переголосование. Изгнанный сам решает, открывать свою карту всем или нет.<br/><br/>
           • <b>Мирные</b> побеждают, когда выбыли вся Мафия и Маньяк.<br/>
           • <b>Мафия</b> побеждает, когда живых Мафий ≥ остальных живых (Маньяк считается за мирного).<br/>
-          • <b>Маньяк</b> побеждает, когда Мафия мертва, а он остался 1 на 1 или последним выжившим.
+          • <b>Маньяк</b> побеждает, когда Мафия мертва, а он остался 1 на 1 или последним выжившим.<br/>
+          • <b>Мафия vs Маньяк 1 на 1</b> — победителя выбирает Ведущий.
         </div>
       </div>
     </div>
@@ -815,6 +824,7 @@ export function renderMafiaRoom(appEl) {
     VOTE_TIE: "⚖️ Ничья по голосам",
     EXILE_CHOICE: "⚖️ Изгнание игрока",
     DAY_DONE: `🌆 Итог дня ${r.dayNumber}`,
+    MODERATOR_DECISION: "⚔️ Дуэль 1 на 1 • Выбор ведущего",
     FINISHED: "🏆 Партия завершена",
   };
 
@@ -1280,6 +1290,24 @@ export function renderMafiaRoom(appEl) {
           : `<div style="text-align:center;color:var(--text-sec);">Ожидаем, пока ведущий объявит ночь...</div>`
       }
     `;
+  } else if (r.phase === "MODERATOR_DECISION") {
+    bodyHtml = `
+      <div class="glass-card" style="border-color:#ffd60a;text-align:center;">
+        <span class="pill" style="color:#ffd60a;border-color:#ffd60a;">⚔️ ФИНАЛ 1 НА 1</span>
+        <div style="font-size:21px;font-weight:800;color:var(--gold);margin-top:10px;">Мафия и Маньяк остались 1 на 1!</div>
+        <div style="color:var(--text-sec);margin-top:6px;">
+          ${isMod ? "Выберите, кому присудить победу в этой партии:" : "Ведущий решает, кто победил в финальной дуэли..."}
+        </div>
+      </div>
+      ${
+        isMod
+          ? `
+            <button class="btn-gold" id="m-pick-mafia">🔫 Победа Мафии</button>
+            <button class="btn-outline" id="m-pick-maniac" style="margin-top:10px;border-color:#ff9800;color:#ff9800;">🔪 Победа Маньяка</button>
+          `
+          : ""
+      }
+    `;
   } else if (r.phase === "FINISHED") {
     const banner = r.winner === "civilians" ? "ПОБЕДА МИРНЫХ" : r.winner === "mafia" ? "ПОБЕДА МАФИИ" : "ПОБЕДА МАНЬЯКА";
     const accent = r.winner === "civilians" ? "#2ecc71" : r.winner === "mafia" ? "#e53935" : "#ff9800";
@@ -1552,6 +1580,22 @@ export function renderMafiaRoom(appEl) {
   if (showCardBtn) showCardBtn.onclick = () => respondExile(true);
   const hideCardBtn = document.getElementById("m-hide-card");
   if (hideCardBtn) hideCardBtn.onclick = () => respondExile(false);
+
+  const pickWinner = (w) =>
+    putMafiaRoom({
+      ...r,
+      phase: "FINISHED",
+      winner: w,
+      winnerReason:
+        w === "maniac"
+          ? "Мафия и Маньяк остались 1 на 1 — по решению ведущего побеждает Маньяк!"
+          : "Мафия и Маньяк остались 1 на 1 — по решению ведущего побеждает Мафия!",
+      updatedAt: Date.now(),
+    });
+  const pickMaf = document.getElementById("m-pick-mafia");
+  if (pickMaf) pickMaf.onclick = () => pickWinner("mafia");
+  const pickMan = document.getElementById("m-pick-maniac");
+  if (pickMan) pickMan.onclick = () => pickWinner("maniac");
 
   const backLob = document.getElementById("m-back-lobby");
   if (backLob) {
