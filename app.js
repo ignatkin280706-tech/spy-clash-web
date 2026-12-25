@@ -2197,7 +2197,7 @@ function renderCategories() {
           <img src="icon-512.png" alt="Обычный Шпион" class="cat-icon" style="background:#fff;" />
           <div style="flex:1;">
             <div class="mode-title" style="font-size:19px;">Обычный Шпион</div>
-            <div class="mode-desc">${state.cardsByCat.classic_spy.length} локаций • 8 категорий мест</div>
+            <div class="mode-desc">${state.cardsByCat.classic_spy.length} локаций • 9 категорий мест</div>
           </div>
           <div style="color:var(--gold);font-size:22px;">›</div>
         </div>
