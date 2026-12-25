@@ -1119,6 +1119,14 @@ html, body {
   background: rgba(255, 214, 10, 0.22);
   border-color: #ffd60a;
 }
+.mafia-player-row.ally-pick {
+  background: rgba(56, 189, 248, 0.20);
+  border-color: #38bdf8;
+}
+.mafia-player-row.agreed {
+  background: rgba(74, 222, 128, 0.22);
+  border-color: #4ade80;
+}
 .mafia-player-row.disabled {
   opacity: 0.55;
   pointer-events: none;
