@@ -1,3 +1,5 @@
+import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules } from "./mafia.js?v=23";
+
 const FIREBASE_DB_URL = "https://clash-royale-spy-default-rtdb.firebaseio.com";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -2140,25 +2142,50 @@ function render() {
     case "rules":
       renderRules();
       break;
+    case "mafia_hub":
+      renderMafiaHub(appEl);
+      break;
+    case "mafia_room":
+      renderMafiaRoom(appEl);
+      break;
+    case "mafia_rules":
+      renderMafiaRules(appEl);
+      break;
   }
 }
 
 function renderStart() {
   stopPassTimer();
+  const catCount = Object.keys(CATEGORIES).length;
+  const catWord = catCount % 100 >= 11 && catCount % 100 <= 14 ? "категорий" : catCount % 10 === 1 ? "категория" : catCount % 10 >= 2 && catCount % 10 <= 4 ? "категории" : "категорий";
   appEl.innerHTML = `
-    <div class="screen" style="justify-content:space-between;align-items:center;text-align:center;padding-top:32px;padding-bottom:32px;">
-      <div style="margin-top:16px;display:flex;flex-direction:column;align-items:center;">
-        <span class="pill">ИГРА ДЛЯ КОМПАНИИ</span>
-        <img src="icon-512.png" alt="Шпион" class="start-hero-icon" style="margin:22px 0 20px;" />
-        <h1 class="hero-title" style="margin:0 0 8px;font-size:44px;letter-spacing:5px;">ШПИОН</h1>
+    <div class="screen" style="justify-content:space-between;align-items:center;text-align:center;padding-top:28px;padding-bottom:28px;">
+      <div style="margin-top:10px;display:flex;flex-direction:column;align-items:center;">
+        <span class="pill">ИГРЫ ДЛЯ КОМПАНИИ</span>
+        <img src="icon-512.png" alt="Шпион и Мафия" class="start-hero-icon" style="margin:20px 0 18px;" />
+        <h1 class="hero-title" style="margin:0 0 8px;font-size:34px;letter-spacing:3px;">ШПИОН & МАФИЯ</h1>
         <p class="hero-sub" style="margin:0;max-width:320px;">
-          Разоблачите шпиона среди друзей или скройте свою роль. Выберите вселенную и начинайте игру.
+          Выберите игру для вашей компании — на одном телефоне или онлайн по коду.
         </p>
       </div>
 
       <div style="width:100%;display:flex;flex-direction:column;gap:12px;">
-        <button class="btn-gold" id="btn-start-categories">🎯 Категории</button>
-        <div class="glass-card clickable" id="btn-start-settings" style="margin:0;padding:16px 20px;">
+        <button class="btn-gold" id="btn-start-categories">🎯 Шпион • ${catCount} ${catWord}</button>
+
+        <div class="glass-card gold clickable" id="btn-start-mafia" style="margin:0;padding:16px 20px;text-align:left;">
+          <div class="row-between">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:24px;">🎩</span>
+              <div>
+                <div style="font-weight:800;font-size:18px;color:var(--gold);">Мафия</div>
+                <div style="font-size:12.5px;color:var(--text-sec);">Онлайн по коду • от 4 игроков • 7 ролей</div>
+              </div>
+            </div>
+            <span style="color:var(--gold);font-size:22px;">›</span>
+          </div>
+        </div>
+
+        <div class="glass-card clickable" id="btn-start-settings" style="margin:0;padding:15px 20px;">
           <div class="row-between">
             <div style="display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px;">
               <span>⚙️</span>
@@ -2173,6 +2200,11 @@ function renderStart() {
 
   document.getElementById("btn-start-categories").onclick = () => {
     state.route = "categories";
+    render();
+  };
+  document.getElementById("btn-start-mafia").onclick = () => {
+    mafiaState.error = "";
+    state.route = "mafia_hub";
     render();
   };
   document.getElementById("btn-start-settings").onclick = () => {
@@ -3565,6 +3597,21 @@ function renderRules() {
 }
 
 async function init() {
+  initMafiaModule({
+    overlayRoot,
+    render,
+    getRoute: () => state.route,
+    setRoute: (r) => { state.route = r; },
+    getPlayerName: () => state.onlineName,
+    savePlayerName: (n) => {
+      state.onlineName = n;
+      localStorage.setItem("spy_online_name", n.trim());
+    },
+    vibratePattern,
+    vibrateRoundStart,
+    vibrateRoundEnd,
+    showExitConfirmModal,
+  });
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
