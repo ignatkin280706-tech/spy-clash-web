@@ -418,10 +418,41 @@ function stopPoll() {
   }
 }
 
+function handleMafiaPhaseAudio(prevPhase, nextRoom) {
+  if (!nextRoom || prevPhase === nextRoom.phase) return;
+  if (nextRoom.phase === "ROLE_REVEAL") {
+    deps?.playGameStart?.();
+  } else if (nextRoom.phase === "NIGHT" || nextRoom.phase === "DAY") {
+    deps?.vibrateRoundStart?.();
+    if (nextRoom.phase === "NIGHT" && nextRoom.nightNumber === 1) {
+      deps?.playGameStart?.();
+    }
+  } else if (nextRoom.phase === "FINISHED") {
+    deps?.vibrateRoundEnd?.();
+    const myId = mafiaState.myId;
+    const myRole = nextRoom.players?.[myId]?.role;
+    const iAmMod = nextRoom.moderatorId === myId;
+    const iWon =
+      iAmMod
+        ? true
+        : nextRoom.winner === "mafia"
+          ? myRole === "mafia"
+          : nextRoom.winner === "maniac"
+            ? myRole === "maniac"
+            : nextRoom.winner === "civilians"
+              ? myRole !== "mafia" && myRole !== "maniac"
+              : true;
+    if (iWon) deps?.playVictory?.();
+    else deps?.playDefeat?.();
+  }
+}
+
 async function putMafiaRoom(room) {
+  const prevPhase = mafiaState.room?.phase;
   const stamped = { ...room, updatedAt: nextTs(mafiaState.room?.updatedAt) };
   mafiaState.inFlightWrites += 1;
   mafiaState.room = stamped;
+  handleMafiaPhaseAudio(prevPhase, stamped);
   renderHostApp();
   try {
     await fbReq("PUT", `/rooms/mafia_${stamped.code}.json`, stamped);
@@ -464,8 +495,7 @@ function startPoll(code) {
           if (!prev || (latest.updatedAt || 0) >= (prev.updatedAt || 0)) {
             const changed = !prev || JSON.stringify(prev) !== JSON.stringify(latest);
             if (prev && prev.phase !== latest.phase) {
-              if (latest.phase === "NIGHT" || latest.phase === "DAY") deps.vibrateRoundStart?.();
-              if (latest.phase === "FINISHED") deps.vibrateRoundEnd?.();
+              handleMafiaPhaseAudio(prev.phase, latest);
             }
             mafiaState.room = latest;
             if (changed) renderHostApp();

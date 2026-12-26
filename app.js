@@ -1,4 +1,5 @@
-import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules } from "./mafia.js?v=28";
+import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules } from "./mafia.js?v=29";
+import { isSoundEnabled, setSoundEnabled, playCardFlip, playGameStart, playVictory, playDefeat } from "./sfx.js?v=29";
 
 const FIREBASE_DB_URL = "https://clash-royale-spy-default-rtdb.firebaseio.com";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -90,6 +91,20 @@ function vibrateRoundStart() {
 
 function vibrateRoundEnd() {
   vibratePattern([95, 55, 140]);
+}
+
+function playSpyFinishSfx(room) {
+  if (!room) return;
+  const meIsSpy = (room.spyIds || []).includes(state.myPlayerId);
+  if (room.winner === "spies") {
+    if (meIsSpy) playVictory();
+    else playDefeat();
+  } else if (room.winner === "civilians") {
+    if (!meIsSpy) playVictory();
+    else playDefeat();
+  } else {
+    playGameStart();
+  }
 }
 
 function loadHsPools() {
@@ -824,8 +839,14 @@ function startOnlinePoll(code) {
       state.onlineRoom = latest;
       if (prevPhase !== latest.phase) {
         state.onlineCardFlipped = false;
-        if (latest.phase === "PLAYING") vibrateRoundStart();
-        if (latest.phase === "FINISHED") vibrateRoundEnd();
+        if (latest.phase === "PLAYING") {
+          vibrateRoundStart();
+          playGameStart();
+        }
+        if (latest.phase === "FINISHED") {
+          vibrateRoundEnd();
+          playSpyFinishSfx(latest);
+        }
       }
 
       // Хост автоматически подводит итог, когда все проголосовали
@@ -917,6 +938,7 @@ async function onlineStartRound() {
   state.onlineRoom = updated;
   state.onlineCardFlipped = false;
   vibrateRoundStart();
+  playGameStart();
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -968,6 +990,7 @@ async function onlineFinalizeVoting() {
   const updated = { ...r, phase: "FINISHED", winner, reason, updatedAt: Date.now() };
   state.onlineRoom = updated;
   vibrateRoundEnd();
+  playSpyFinishSfx(updated);
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -990,6 +1013,7 @@ async function onlineGuessCard(cardId) {
   };
   state.onlineRoom = updated;
   vibrateRoundEnd();
+  playSpyFinishSfx(updated);
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -1006,6 +1030,7 @@ async function onlineRevealAll() {
   };
   state.onlineRoom = updated;
   vibrateRoundEnd();
+  playSpyFinishSfx(updated);
   render();
   await fbReq("PUT", `/rooms/${r.code}.json`, updated);
 }
@@ -2170,7 +2195,18 @@ function renderStart() {
       </div>
 
       <div style="width:100%;display:flex;flex-direction:column;gap:12px;">
-        <button class="btn-gold" id="btn-start-categories">🎯 Шпион • ${catCount} ${catWord}</button>
+        <div class="glass-card gold clickable" id="btn-start-categories" style="margin:0;padding:16px 20px;text-align:left;">
+          <div class="row-between">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:24px;">🕵️</span>
+              <div>
+                <div style="font-weight:800;font-size:18px;color:var(--gold);">Шпион</div>
+                <div style="font-size:12.5px;color:var(--text-sec);">Категории (${catCount} ${catWord}) • Выбор вселенной</div>
+              </div>
+            </div>
+            <span style="color:var(--gold);font-size:22px;">›</span>
+          </div>
+        </div>
 
         <div class="glass-card gold clickable" id="btn-start-mafia" style="margin:0;padding:16px 20px;text-align:left;">
           <div class="row-between">
@@ -2301,6 +2337,7 @@ function renderCategories() {
 }
 
 function renderSettings() {
+  const sndOn = isSoundEnabled();
   appEl.innerHTML = `
     <div class="screen">
       <div class="topbar">
@@ -2308,6 +2345,20 @@ function renderSettings() {
         <div>
           <div class="topbar-sub">Параметры игры</div>
           <div class="topbar-title">Настройки</div>
+        </div>
+      </div>
+
+      <div class="glass-card gold">
+        <div class="row-between">
+          <div>
+            <div style="font-size:17px;font-weight:700;">🔊 Звуковые эффекты</div>
+            <div style="font-size:13px;color:var(--text-sec);margin-top:3px;">
+              Переворот карты, старт игры, победа и поражение
+            </div>
+          </div>
+          <button class="toggle-switch ${sndOn ? "on" : ""}" id="toggle-sound" aria-label="Звуки">
+            <span class="toggle-knob"></span>
+          </button>
         </div>
       </div>
 
@@ -2330,6 +2381,12 @@ function renderSettings() {
   document.getElementById("set-back").onclick = () => {
     state.route = "start";
     render();
+  };
+  document.getElementById("toggle-sound").onclick = () => {
+    const next = !isSoundEnabled();
+    setSoundEnabled(next);
+    if (next) playGameStart();
+    renderSettings();
   };
   document.getElementById("toggle-vibration").onclick = () => {
     state.vibrationEnabled = !state.vibrationEnabled;
@@ -2664,6 +2721,7 @@ function renderPassNames() {
     state.timerPaused = false;
     state.route = "pass_reveal";
     vibrateRoundStart();
+    playGameStart();
     render();
   };
 }
@@ -2738,6 +2796,7 @@ function renderPassReveal() {
   document.getElementById("flip-scene").onclick = () => {
     state.cardFlipped = !state.cardFlipped;
     vibratePattern(20);
+    playCardFlip();
     document.getElementById("flip-card").classList.toggle("flipped", state.cardFlipped);
     document.getElementById("btn-next-player").style.display = state.cardFlipped ? "inline-flex" : "none";
     document.getElementById("pass-hint").style.display = state.cardFlipped ? "none" : "block";
@@ -2819,6 +2878,7 @@ function renderPassPlay() {
   document.getElementById("btn-reveal-round").onclick = () => {
     stopPassTimer();
     vibrateRoundEnd();
+    playVictory();
     state.route = "pass_result";
     render();
   };
@@ -3291,6 +3351,7 @@ function renderOnlineRoom() {
     flipScene.onclick = () => {
       state.onlineCardFlipped = !state.onlineCardFlipped;
       vibratePattern(20);
+      playCardFlip();
       document.getElementById("online-flip-card").classList.toggle("flipped", state.onlineCardFlipped);
     };
   }
@@ -3610,6 +3671,9 @@ async function init() {
     vibratePattern,
     vibrateRoundStart,
     vibrateRoundEnd,
+    playGameStart,
+    playVictory,
+    playDefeat,
     showExitConfirmModal,
   });
   if ("serviceWorker" in navigator) {
