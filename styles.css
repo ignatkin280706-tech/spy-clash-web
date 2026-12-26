@@ -1139,3 +1139,122 @@ html, body {
   font-weight: 600;
   line-height: 1.42;
 }
+
+/* Active filter chips strip (top of list) */
+.active-filters-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px 0 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.active-filters-strip::-webkit-scrollbar { display: none; }
+
+.active-filter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(232, 200, 114, 0.16);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.active-filter-chip .afc-x {
+  color: var(--crimson);
+  font-weight: 900;
+  font-size: 11px;
+}
+
+/* Floating active filters corner (bottom-left while scrolling) */
+.floating-filters-corner {
+  position: fixed;
+  left: 14px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 65;
+  max-width: min(62vw, 240px);
+  background: rgba(10, 10, 14, 0.90);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--gold-border);
+  border-radius: 14px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.floating-filters-corner.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.floating-filters-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--gold);
+  cursor: pointer;
+  user-select: none;
+}
+.floating-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--subtle-border);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.floating-filter-pill .afc-x {
+  color: var(--crimson);
+  font-weight: 900;
+}
+
+/* Scroll-to-top floating button (bottom-right) */
+.scroll-top-fab {
+  position: fixed;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 66;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(19, 19, 24, 0.90);
+  border: 1.5px solid var(--gold-border);
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.86);
+  transition: opacity 180ms ease, transform 180ms ease, background 150ms ease, color 150ms ease;
+}
+.scroll-top-fab.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+.scroll-top-fab.armed {
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 13px;
+}

@@ -1,5 +1,5 @@
-import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules } from "./mafia.js?v=29";
-import { isSoundEnabled, setSoundEnabled, playCardFlip, playGameStart, playVictory, playDefeat } from "./sfx.js?v=29";
+import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules } from "./mafia.js?v=30";
+import { isSoundEnabled, setSoundEnabled, playCardFlip, playGameStart, playVictory, playDefeat } from "./sfx.js?v=30";
 
 const FIREBASE_DB_URL = "https://clash-royale-spy-default-rtdb.firebaseio.com";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1876,8 +1876,239 @@ function openDeckOverlay() {
   renderDeckOverlay();
 }
 
+let activeScrollCleanup = null;
+
+function cleanupDeckScrollHelpers() {
+  if (activeScrollCleanup) {
+    activeScrollCleanup();
+    activeScrollCleanup = null;
+  }
+}
+
+function smoothScrollToTop(scrollContainer, durationMs = 360) {
+  const start = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
+  if (start <= 2) return;
+  const startTime = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - startTime) / durationMs);
+    const eased = 1 - Math.pow(1 - p, 3); // easeOutCubic — быстрый и плавный
+    const nextY = start * (1 - eased);
+    if (scrollContainer) scrollContainer.scrollTop = nextY;
+    else window.scrollTo(0, nextY);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function collectActiveFilterTags(poolTab = state.hsPoolTab, locGroup = state.classicGroup, onMutate) {
+  const cat = currentCat();
+  const tags = [];
+  if (cat.isClassicSpy) {
+    if (locGroup) {
+      tags.push({
+        id: `loc_${locGroup}`,
+        label: locGroup,
+        remove: () => {
+          state.classicGroup = null;
+          onMutate("loc");
+        },
+      });
+    }
+  } else if (cat.isHearthstone) {
+    if (poolTab === "standard") {
+      [
+        ["types", "t"],
+        ["rarities", "r"],
+        ["sets", "s"],
+        ["classes", "c"],
+      ].forEach(([k, pfx]) => {
+        state.hsFilter[k].forEach((val) => {
+          tags.push({
+            id: `${pfx}_${val}`,
+            label: val,
+            remove: () => {
+              state.hsFilter[k].delete(val);
+              onMutate();
+            },
+          });
+        });
+      });
+    } else if (poolTab === "bg") {
+      const f = state.bgFilter;
+      if (f.tavernOnly && f.tavernCoins.size === 0) {
+        tags.push({
+          id: "bgtav_all",
+          label: "Таверна: все",
+          remove: () => {
+            f.tavernOnly = false;
+            onMutate();
+          },
+        });
+      }
+      [...f.tavernCoins].sort((a, b) => a - b).forEach((c) => {
+        tags.push({
+          id: `bgtav_${c}`,
+          label: `Таверна: ${c} монет`,
+          remove: () => {
+            f.tavernCoins.delete(c);
+            f.tavernOnly = f.tavernCoins.size > 0;
+            onMutate();
+          },
+        });
+      });
+      f.types.forEach((v) => tags.push({ id: `bgt_${v}`, label: v, remove: () => { f.types.delete(v); onMutate(); } }));
+      f.races.forEach((v) => tags.push({ id: `bgr_${v}`, label: v, remove: () => { f.races.delete(v); onMutate(); } }));
+      [...f.tiers].sort((a, b) => a - b).forEach((v) =>
+        tags.push({ id: `bgtier_${v}`, label: `Ур. таверны ${v}`, remove: () => { f.tiers.delete(v); onMutate(); } })
+      );
+      if (f.atkMin) tags.push({ id: "bgamin", label: `Урон ≥ ${f.atkMin}`, remove: () => { f.atkMin = ""; onMutate(); } });
+      if (f.atkMax) tags.push({ id: "bgamax", label: `Урон ≤ ${f.atkMax}`, remove: () => { f.atkMax = ""; onMutate(); } });
+      if (f.hpMin) tags.push({ id: "bghmin", label: `ХП ≥ ${f.hpMin}`, remove: () => { f.hpMin = ""; onMutate(); } });
+      if (f.hpMax) tags.push({ id: "bghmax", label: `ХП ≤ ${f.hpMax}`, remove: () => { f.hpMax = ""; onMutate(); } });
+    } else if (poolTab === "heroes") {
+      [...state.heroArmorFilter].sort((a, b) => a - b).forEach((a) => {
+        tags.push({
+          id: `ha_${a}`,
+          label: `🛡️ Броня: ${a}`,
+          remove: () => {
+            state.heroArmorFilter.delete(a);
+            onMutate();
+          },
+        });
+      });
+    }
+  }
+  return tags;
+}
+
+function renderActiveFiltersStripHtml(tags, stripId) {
+  if (!tags || tags.length === 0) return "";
+  return `
+    <div class="active-filters-strip" id="${stripId}">
+      ${tags
+        .map(
+          (t, i) => `
+        <button class="active-filter-chip" data-rfidx="${i}">
+          <span>${esc(t.label)}</span>
+          <span class="afc-x">✕</span>
+        </button>
+      `
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function bindActiveFiltersStrip(stripId, tags) {
+  const el = document.getElementById(stripId);
+  if (!el) return;
+  el.onclick = (e) => {
+    const btn = e.target.closest("[data-rfidx]");
+    if (!btn) return;
+    const tag = tags[Number(btn.dataset.rfidx)];
+    if (tag) tag.remove();
+  };
+}
+
+function mountDeckScrollHelpers({ scrollContainer, hostParent, tags = [], requireConfirm = false, insideModal = false }) {
+  cleanupDeckScrollHelpers();
+  const fab = document.createElement("button");
+  fab.className = "scroll-top-fab";
+  fab.textContent = "↑";
+  if (insideModal) {
+    fab.style.position = "absolute";
+    fab.style.right = "12px";
+    fab.style.bottom = "12px";
+  }
+  hostParent.appendChild(fab);
+
+  let corner = null;
+  let expanded = true;
+  if (tags.length > 0) {
+    corner = document.createElement("div");
+    corner.className = "floating-filters-corner";
+    if (insideModal) {
+      corner.style.position = "absolute";
+      corner.style.left = "12px";
+      corner.style.bottom = "12px";
+    }
+    const drawCorner = () => {
+      const shown = expanded ? tags.slice(0, 5) : [];
+      corner.innerHTML = `
+        <div class="floating-filters-title" data-fc-toggle="1">Фильтры (${tags.length}) ${expanded ? "▾" : "▸"}</div>
+        ${shown
+          .map(
+            (t, i) => `
+          <div class="floating-filter-pill" data-fc-idx="${i}">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.label)}</span>
+            <span class="afc-x">✕</span>
+          </div>
+        `
+          )
+          .join("")}
+        ${expanded && tags.length > 5 ? `<div style="font-size:10px;color:var(--text-muted);">и ещё ${tags.length - 5}...</div>` : ""}
+      `;
+    };
+    drawCorner();
+    corner.onclick = (e) => {
+      if (e.target.closest("[data-fc-toggle]")) {
+        expanded = !expanded;
+        drawCorner();
+        return;
+      }
+      const pill = e.target.closest("[data-fc-idx]");
+      if (pill) {
+        const tag = tags[Number(pill.dataset.fcIdx)];
+        if (tag) tag.remove();
+      }
+    };
+    hostParent.appendChild(corner);
+  }
+
+  let armed = false;
+  let armTimer = null;
+  const resetArm = () => {
+    armed = false;
+    if (armTimer) { clearTimeout(armTimer); armTimer = null; }
+    fab.classList.remove("armed");
+    fab.textContent = "↑";
+  };
+
+  fab.onclick = (e) => {
+    e.stopPropagation();
+    if (requireConfirm && !armed) {
+      armed = true;
+      fab.classList.add("armed");
+      fab.textContent = "↑ Наверх?";
+      armTimer = setTimeout(resetArm, 2000);
+      return;
+    }
+    resetArm();
+    smoothScrollToTop(scrollContainer, 360);
+  };
+
+  const target = scrollContainer || window;
+  const onScroll = () => {
+    const y = scrollContainer ? scrollContainer.scrollTop : window.scrollY;
+    const show = y > 240;
+    fab.classList.toggle("visible", show);
+    if (!show && armed) resetArm();
+    if (corner) corner.classList.toggle("visible", y > 170);
+  };
+  target.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  activeScrollCleanup = () => {
+    target.removeEventListener("scroll", onScroll);
+    resetArm();
+    fab.remove();
+    if (corner) corner.remove();
+  };
+}
+
 function renderDeckOverlay() {
   if (!state.deckOverlayOpen) {
+    cleanupDeckScrollHelpers();
     overlayRoot.innerHTML = "";
     return;
   }
@@ -1885,6 +2116,7 @@ function renderDeckOverlay() {
   const total = cat.isHearthstone ? activeHsDeckCards().length : activeCards().length;
   if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
   const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
+  const activeTags = collectActiveFilterTags(state.hsPoolTab, state.classicGroup, () => renderDeckOverlay());
   const hsFilterBar = cat.isClassicSpy
     ? renderClassicCatBarHtml("ov-locg-bar", state.classicGroup)
     : !cat.isHearthstone
@@ -1910,6 +2142,7 @@ function renderDeckOverlay() {
           ${cat.isHearthstone ? renderHsSubTabsHtml("ov-hstab-bar") : ""}
           <input class="input" id="deck-overlay-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
           ${hsFilterBar}
+          ${renderActiveFiltersStripHtml(activeTags, "ov-active-filters")}
           ${
             list.length === 0
               ? `<div id="ov-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
@@ -1922,14 +2155,17 @@ function renderDeckOverlay() {
   `;
 
   document.getElementById("deck-overlay-back").onclick = () => {
+    cleanupDeckScrollHelpers();
     state.deckOverlayOpen = false;
     state.deckSearch = "";
     overlayRoot.innerHTML = "";
   };
 
+  bindActiveFiltersStrip("ov-active-filters", activeTags);
   const scrollEl = document.getElementById("deck-overlay-scroll");
   const gridEl = document.getElementById("deck-overlay-grid");
   mountSmartDeckGrid(gridEl, list, scrollEl);
+  mountDeckScrollHelpers({ scrollContainer: scrollEl, hostParent: scrollEl, tags: activeTags, requireConfirm: true });
   const countEl = document.getElementById("deck-overlay-count");
   const applyOverlayUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
@@ -2035,7 +2271,7 @@ function openSpyGuessModal() {
     const initialList = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab, guessLocGroup);
     overlayRoot.innerHTML = `
       <div class="modal-backdrop" id="guess-backdrop">
-        <div class="glass-card" style="width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
+        <div class="glass-card" id="guess-card-host" style="position:relative;width:min(94vw,440px);height:84dvh;display:flex;flex-direction:column;border-color:rgba(229,57,53,0.55);margin:0;padding:14px;">
           <div class="row-between" style="margin-bottom:8px;">
             <div style="font-size:18px;font-weight:700;color:var(--gold);">${cat.isClassicSpy ? "Угадать локацию" : cat.isHearthstone ? "Угадать карту / героя" : cat.hasElixir ? "Угадать карту" : "Угадать персонажа"}</div>
             <button class="back-btn" id="guess-close" style="width:34px;height:34px;font-size:16px;">✕</button>
@@ -2058,14 +2294,23 @@ function openSpyGuessModal() {
       </div>
     `;
 
-    document.getElementById("guess-close").onclick = () => (overlayRoot.innerHTML = "");
+    const closeGuess = () => {
+      cleanupDeckScrollHelpers();
+      overlayRoot.innerHTML = "";
+    };
+    document.getElementById("guess-close").onclick = closeGuess;
     document.getElementById("guess-backdrop").onclick = (e) => {
-      if (e.target.id === "guess-backdrop") overlayRoot.innerHTML = "";
+      if (e.target.id === "guess-backdrop") closeGuess();
     };
 
     const scrollEl = document.getElementById("guess-scroll");
     const gridEl = document.getElementById("guess-grid");
+    const cardHost = document.getElementById("guess-card-host");
     mountSmartDeckGrid(gridEl, initialList, scrollEl);
+    const guessTags = cat.isClassicSpy && guessLocGroup
+      ? [{ id: `gloc_${guessLocGroup}`, label: guessLocGroup, remove: () => { guessLocGroup = null; drawGuessModal(); } }]
+      : [];
+    mountDeckScrollHelpers({ scrollContainer: scrollEl, hostParent: cardHost, tags: guessTags, requireConfirm: true, insideModal: true });
     const applyGuessUpdate = () => {
       const sorted = getSortedDeckCards(query, sortMode, state.hsFilter, guessTab, guessLocGroup);
       flipReorderDeckGrid(gridEl, sorted, sortMode, scrollEl);
@@ -2127,6 +2372,7 @@ function openSpyGuessModal() {
 // ------------------------------------------------------------------
 
 function render() {
+  cleanupDeckScrollHelpers();
   switch (state.route) {
     case "start":
       renderStart();
@@ -2803,6 +3049,7 @@ function renderPassReveal() {
   };
 
   document.getElementById("btn-next-player").onclick = () => {
+    playCardFlip();
     state.cardFlipped = false;
     if (isLast) {
       state.route = "pass_play";
@@ -3386,6 +3633,7 @@ function renderDeck() {
   if (!cat.isHearthstone && !cat.sortModes.some((m) => m.id === state.deckSort)) state.deckSort = "name";
   const list = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
   const countWord = cat.isHearthstone && state.hsPoolTab === "heroes" ? "героев" : cat.itemWord;
+  const activeTags = collectActiveFilterTags(state.hsPoolTab, state.classicGroup, () => renderDeck());
   const filterOrSortHtml = cat.isClassicSpy
     ? renderClassicCatBarHtml("locg-deck-bar", state.classicGroup)
     : !cat.isHearthstone
@@ -3408,6 +3656,7 @@ function renderDeck() {
       ${cat.isHearthstone ? renderHsSubTabsHtml("hstab-deck-bar") : ""}
       <input class="input" id="deck-search" placeholder="${esc(cat.searchPlaceholder)}" value="${esc(state.deckSearch)}" />
       ${filterOrSortHtml}
+      ${renderActiveFiltersStripHtml(activeTags, "deck-active-filters")}
       ${
         list.length === 0
           ? `<div id="deck-empty" style="text-align:center;color:var(--gold);font-weight:700;padding:48px 16px;">Нет карт по вашим фильтрам</div>`
@@ -3422,8 +3671,10 @@ function renderDeck() {
     render();
   };
 
+  bindActiveFiltersStrip("deck-active-filters", activeTags);
   const gridEl = document.getElementById("deck-grid");
   mountSmartDeckGrid(gridEl, list, null);
+  mountDeckScrollHelpers({ scrollContainer: null, hostParent: document.body, tags: activeTags, requireConfirm: false });
   const countEl = document.getElementById("deck-count");
   const applyDeckUpdate = () => {
     const sorted = getSortedDeckCards(state.deckSearch, state.deckSort, state.hsFilter, state.hsPoolTab);
