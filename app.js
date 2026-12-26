@@ -1,5 +1,5 @@
-import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules } from "./mafia.js?v=30";
-import { isSoundEnabled, setSoundEnabled, playCardFlip, playGameStart, playVictory, playDefeat } from "./sfx.js?v=30";
+import { initMafiaModule, mafiaState, renderMafiaHub, renderMafiaRoom, renderMafiaRules, renderMafiaCards } from "./mafia.js?v=31";
+import { isSoundEnabled, setSoundEnabled, playCardFlip, playCardToDeck, playGameStart, playVictory, playDefeat } from "./sfx.js?v=31";
 
 const FIREBASE_DB_URL = "https://clash-royale-spy-default-rtdb.firebaseio.com";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -127,6 +127,20 @@ function saveHsPools() {
 
 function hasAnyHsPool() {
   return Boolean(state.hsPools.standard || state.hsPools.bg || state.hsPools.heroes);
+}
+
+function currentHsPoolIds() {
+  const out = [];
+  if (state.hsPools.standard) out.push("standard");
+  if (state.hsPools.bg) out.push("bg");
+  if (state.hsPools.heroes) out.push("heroes");
+  return out;
+}
+
+function formatHsPoolsShort(poolIds) {
+  if (!Array.isArray(poolIds) || !poolIds.length) return "";
+  const map = { standard: "1v1", bg: "ПС", heroes: "Герои" };
+  return poolIds.map((id) => map[id] || id).join(", ");
 }
 
 const state = {
@@ -729,6 +743,7 @@ async function onlineCreateRoom() {
     spyCount: 1,
     timerSeconds: 0,
     timerEndsAt: 0,
+    hsPools: state.category === "hearthstone" ? currentHsPoolIds() : [],
     players: { [pid]: { id: pid, name, isHost: true } },
     spyIds: [],
     cardId: "",
@@ -895,6 +910,14 @@ async function onlineSetTimer(seconds) {
   r.timerSeconds = clamped;
   r.updatedAt = Date.now();
   await fbReq("PATCH", `/rooms/${r.code}.json`, { timerSeconds: clamped, updatedAt: r.updatedAt });
+}
+
+async function onlineSetHsPools(poolIds) {
+  const r = state.onlineRoom;
+  if (!r || r.hostId !== state.myPlayerId || r.phase !== "LOBBY") return;
+  r.hsPools = poolIds;
+  r.updatedAt = Date.now();
+  await fbReq("PATCH", `/rooms/${r.code}.json`, { hsPools: poolIds, updatedAt: r.updatedAt });
 }
 
 async function onlineKickPlayer(targetId) {
@@ -1146,37 +1169,43 @@ function renderClassicCatBarHtml(barId, activeGroup = state.classicGroup) {
   `;
 }
 
-function renderHsPoolSelectorHtml() {
+function renderHsPoolSelectorHtml(customPools = null, readOnly = false) {
+  const poolsObj = customPools || state.hsPools;
   const rows = [
     ["standard", "Карты 1 vs 1", `${state.cardsByCat.hearthstone.length} карт`],
     ["bg", "Поля сражений", `${state.cardsByCat.hs_bg.length} карт`],
     ["heroes", "Список героев", `${state.cardsByCat.hs_heroes.length} героев`],
   ];
   return `
-    <div class="glass-card gold">
-      <div style="font-weight:700;margin-bottom:2px;">Списки карт для игры</div>
-      <div style="font-size:12.5px;color:var(--text-sec);margin-bottom:8px;">
-        Выберите один или несколько списков Hearthstone (выбор запоминается)
+    <div class="glass-card gold ${readOnly ? "readonly-host-box" : ""}">
+      <div class="row-between" style="margin-bottom:2px;">
+        <div style="font-weight:700;">Списки карт для игры</div>
+        ${readOnly ? `<span class="pill" style="font-size:10px;padding:3px 8px;color:var(--text-sec);border-color:rgba(255,255,255,0.2);">🔒 Только хост</span>` : ""}
       </div>
-      ${rows
-        .map(([key, label, sub]) => {
-          const isOn = Boolean(state.hsPools[key]);
-          return `
-            <div class="hs-pool-row">
-              <div>
-                <div style="font-weight:700;font-size:15px;">${label}</div>
-                <div style="font-size:12px;color:var(--text-muted);">${sub}</div>
+      <div style="font-size:12.5px;color:var(--text-sec);margin-bottom:8px;">
+        ${readOnly ? "Списки Hearthstone, выбранные организатором" : "Выберите один или несколько списков Hearthstone (выбор запоминается)"}
+      </div>
+      <div class="${readOnly ? "readonly-host-controls" : ""}">
+        ${rows
+          .map(([key, label, sub]) => {
+            const isOn = Boolean(poolsObj[key]);
+            return `
+              <div class="hs-pool-row">
+                <div>
+                  <div style="font-weight:700;font-size:15px;">${label}</div>
+                  <div style="font-size:12px;color:var(--text-muted);">${sub}</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="hs-pool-state ${isOn ? "on" : ""}">${isOn ? "ON" : "OFF"}</span>
+                  <button class="toggle-switch ${isOn ? "on" : ""}" data-hspool="${key}" ${readOnly ? "disabled" : ""} aria-label="${label}">
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="hs-pool-state ${isOn ? "on" : ""}">${isOn ? "ON" : "OFF"}</span>
-                <button class="toggle-switch ${isOn ? "on" : ""}" data-hspool="${key}" aria-label="${label}">
-                  <span class="toggle-knob"></span>
-                </button>
-              </div>
-            </div>
-          `;
-        })
-        .join("")}
+            `;
+          })
+          .join("")}
+      </div>
     </div>
   `;
 }
@@ -2422,6 +2451,9 @@ function render() {
     case "mafia_rules":
       renderMafiaRules(appEl);
       break;
+    case "mafia_cards":
+      renderMafiaCards(appEl);
+      break;
   }
 }
 
@@ -3049,7 +3081,7 @@ function renderPassReveal() {
   };
 
   document.getElementById("btn-next-player").onclick = () => {
-    playCardFlip();
+    playCardToDeck();
     state.cardFlipped = false;
     if (isLast) {
       state.route = "pass_play";
@@ -3097,6 +3129,11 @@ function renderPassPlay() {
         <div style="font-size:28px;font-weight:800;color:var(--gold);margin:6px 0 12px;">${esc(r.firstPlayerName)}</div>
         <div style="font-size:13px;color:var(--text-sec);">Шпионов: ${spiesCount} • Игроков: ${r.players.length}</div>
       </div>
+
+      ${(() => {
+        const hsHint = currentCat().isHearthstone ? formatHsPoolsShort(currentHsPoolIds()) : "";
+        return `<div class="ingame-settings-corner">⚙ Шпионов: ${spiesCount} • Таймер: ${formatTimerLabel(state.timerSeconds)}${hsHint ? ` • ${hsHint}` : ""}</div>`;
+      })()}
 
       <button class="btn-outline" id="btn-open-deck-overlay">🃏 Открыть ${esc(currentCat().deckTitle.toLowerCase())} (${activeCards().length})</button>
 
@@ -3356,60 +3393,78 @@ function renderOnlineRoom() {
           .join("")}
       </div>
 
-      ${
-        isHost
-          ? `
-          <div class="glass-card">
-            <div style="font-weight:600;margin-bottom:10px;">Количество шпионов</div>
-            <div class="segmented">
+      ${(() => {
+        const roBox = isHost ? "" : "readonly-host-box";
+        const roCtrl = isHost ? "" : "readonly-host-controls";
+        const lockBadge = isHost ? "" : `<span class="pill" style="font-size:10px;padding:3px 8px;color:var(--text-sec);border-color:rgba(255,255,255,0.2);">🔒 Только хост</span>`;
+        const guestPoolIds = Array.isArray(r.hsPools) ? r.hsPools : [];
+        const guestPoolsObj = {
+          standard: guestPoolIds.includes("standard"),
+          bg: guestPoolIds.includes("bg"),
+          heroes: guestPoolIds.includes("heroes"),
+        };
+        return `
+          <div class="glass-card ${roBox}">
+            <div class="row-between" style="margin-bottom:10px;">
+              <div style="font-weight:600;">Количество шпионов</div>
+              ${lockBadge}
+            </div>
+            <div class="segmented ${roCtrl}">
               ${[1, 2, 3]
                 .map(
                   (s) =>
-                    `<button class="seg-btn ${r.spyCount === s ? "active" : ""}" data-ospy="${s}" ${s > maxS ? "disabled" : ""}>${s}</button>`
+                    `<button class="seg-btn ${r.spyCount === s ? "active" : ""}" data-ospy="${s}" ${!isHost || s > maxS ? "disabled" : ""}>${s}</button>`
                 )
                 .join("")}
             </div>
           </div>
-          <div class="glass-card">
+          <div class="glass-card ${roBox}">
             <div class="row-between" style="margin-bottom:10px;">
               <div style="font-weight:600;">⏱ Таймер раунда</div>
-              <div id="online-timer-label" style="color:var(--gold);font-weight:700;font-size:13px;">${formatTimerLabel(r.timerSeconds || 0)}</div>
-            </div>
-            <div class="chips">
-              ${[0, 3, 5, 8, 10, 15]
-                .map(
-                  (m) =>
-                    `<button class="chip ${(r.timerSeconds || 0) === m * 60 ? "active" : ""}" data-otime="${m}">${m === 0 ? "Без таймера" : m + " мин"}</button>`
-                )
-                .join("")}
-            </div>
-            <div class="compact-time-row">
-              <span style="font-size:13px;color:var(--text-sec);">Своё время</span>
-              <div class="compact-time-boxes">
-                <div class="time-box">
-                  <input id="online-custom-min" inputmode="numeric" maxlength="3" placeholder="00" value="${(r.timerSeconds || 0) > 0 && ![180, 300, 480, 600, 900].includes(r.timerSeconds) ? Math.floor(r.timerSeconds / 60) : ""}" />
-                  <span>мин</span>
-                </div>
-                <span class="time-colon">:</span>
-                <div class="time-box">
-                  <input id="online-custom-sec" inputmode="numeric" maxlength="2" placeholder="00" value="${(r.timerSeconds || 0) > 0 && ![180, 300, 480, 600, 900].includes(r.timerSeconds) ? String(r.timerSeconds % 60).padStart(2, "0") : ""}" />
-                  <span>сек</span>
-                </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div id="online-timer-label" style="color:var(--gold);font-weight:700;font-size:13px;">${formatTimerLabel(r.timerSeconds || 0)}</div>
+                ${lockBadge}
               </div>
             </div>
+            ${
+              isHost
+                ? `
+                <div class="chips">
+                  ${[0, 3, 5, 8, 10, 15]
+                    .map(
+                      (m) =>
+                        `<button class="chip ${(r.timerSeconds || 0) === m * 60 ? "active" : ""}" data-otime="${m}">${m === 0 ? "Без таймера" : m + " мин"}</button>`
+                    )
+                    .join("")}
+                </div>
+                <div class="compact-time-row">
+                  <span style="font-size:13px;color:var(--text-sec);">Своё время</span>
+                  <div class="compact-time-boxes">
+                    <div class="time-box">
+                      <input id="online-custom-min" inputmode="numeric" maxlength="3" placeholder="00" value="${(r.timerSeconds || 0) > 0 && ![180, 300, 480, 600, 900].includes(r.timerSeconds) ? Math.floor(r.timerSeconds / 60) : ""}" />
+                      <span>мин</span>
+                    </div>
+                    <span class="time-colon">:</span>
+                    <div class="time-box">
+                      <input id="online-custom-sec" inputmode="numeric" maxlength="2" placeholder="00" value="${(r.timerSeconds || 0) > 0 && ![180, 300, 480, 600, 900].includes(r.timerSeconds) ? String(r.timerSeconds % 60).padStart(2, "0") : ""}" />
+                      <span>сек</span>
+                    </div>
+                  </div>
+                </div>
+              `
+                : `<div class="chips ${roCtrl}">${[0, 3, 5, 8, 10, 15].map((m) => `<button class="chip ${(r.timerSeconds || 0) === m * 60 ? "active" : ""}" disabled>${m === 0 ? "Без таймера" : m + " мин"}</button>`).join("")}</div>`
+            }
           </div>
-          ${currentCat().isHearthstone ? renderHsPoolSelectorHtml() : ""}
-          <button class="btn-gold" id="btn-online-start" ${players.length < 3 || (currentCat().isHearthstone && !hasAnyHsPool()) ? "disabled" : ""}>
-            ${currentCat().isHearthstone && !hasAnyHsPool() ? "Включите хотя бы один список" : players.length < 3 ? `Ожидание игроков (${players.length}/3)` : "▶ Начать раунд"}
-          </button>
-        `
-          : `
-          <div class="glass-card" style="text-align:center;color:var(--text-sec);">
-            <div>Ожидаем, пока организатор начнёт раунд...</div>
-            <div style="margin-top:10px;"><span class="pill">Таймер: ${formatTimerLabel(r.timerSeconds || 0)}</span></div>
-          </div>
-        `
-      }
+          ${currentCat().isHearthstone ? renderHsPoolSelectorHtml(isHost ? state.hsPools : guestPoolsObj, !isHost) : ""}
+          ${
+            isHost
+              ? `<button class="btn-gold" id="btn-online-start" ${players.length < 3 || (currentCat().isHearthstone && !hasAnyHsPool()) ? "disabled" : ""}>
+                  ${currentCat().isHearthstone && !hasAnyHsPool() ? "Включите хотя бы один список" : players.length < 3 ? `Ожидание игроков (${players.length}/3)` : "▶ Начать раунд"}
+                </button>`
+              : `<div class="glass-card" style="text-align:center;color:var(--text-sec);">Ожидаем, пока организатор начнёт раунд...</div>`
+          }
+        `;
+      })()}
     `;
   } else if (r.phase === "PLAYING") {
     const card = isSpy ? null : findCardById(r.cardId);
@@ -3522,6 +3577,14 @@ function renderOnlineRoom() {
         </div>
       </div>
       ${bodyHtml}
+      ${
+        r.phase === "PLAYING" || r.phase === "VOTING"
+          ? (() => {
+              const hsHint = currentCat().isHearthstone ? formatHsPoolsShort(r.hsPools || currentHsPoolIds()) : "";
+              return `<div class="ingame-settings-corner">⚙ Шпионов: ${r.spyCount || 1} • Таймер: ${formatTimerLabel(r.timerSeconds || 0)}${hsHint ? ` • ${hsHint}` : ""}</div>`;
+            })()
+          : ""
+      }
     </div>
   `;
 
@@ -3588,7 +3651,10 @@ function renderOnlineRoom() {
     btn.onclick = () => onlineKickPlayer(btn.dataset.kickId);
   });
   if (currentCat().isHearthstone && isHost && r.phase === "LOBBY") {
-    bindHsPoolSelector(() => renderOnlineRoom());
+    bindHsPoolSelector(() => {
+      onlineSetHsPools(currentHsPoolIds());
+      renderOnlineRoom();
+    });
   }
   const startBtn = document.getElementById("btn-online-start");
   if (startBtn) startBtn.onclick = () => onlineStartRound();

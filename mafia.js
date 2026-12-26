@@ -289,12 +289,21 @@ function resolveNight(room) {
     if (players[kid]) players[kid].alive = false;
   });
 
+  const revealMode = room.revealOnElimination || "choice";
+  const nextRevealed = { ...(room.revealedRoles || {}) };
+  if (revealMode === "auto") {
+    killedSet.forEach((kid) => {
+      if (players[kid]?.role) nextRevealed[kid] = players[kid].role;
+    });
+  }
+
   const alibiId = butTarget && players[butTarget]?.alive ? butTarget : "";
   const prevHistory = Array.isArray(room.history) ? room.history : [];
   const nextRoom = {
     ...room,
     phase: "NIGHT_SUMMARY",
     players,
+    revealedRoles: nextRevealed,
     activeNightRole: "",
     pendingTargets: {},
     confirmedTargets: {},
@@ -361,6 +370,32 @@ function resolveDayVotes(room) {
   const players = { ...(room.players || {}) };
   if (players[exiledId]) players[exiledId] = { ...players[exiledId], alive: false };
   const exiledName = players[exiledId]?.name || "?";
+  const revealMode = room.revealOnElimination || "choice";
+  if (revealMode === "auto") {
+    const rev = { ...(room.revealedRoles || {}) };
+    if (players[exiledId]?.role) rev[exiledId] = players[exiledId].role;
+    return checkWinner({
+      ...room,
+      phase: "DAY_DONE",
+      players,
+      revealedRoles: rev,
+      exiledPlayerId: exiledId,
+      tieCandidates: [],
+      dayBanner: `По итогам голосования город изгоняет игрока ${exiledName} (${maxVotes} гол.).`,
+      updatedAt: Date.now(),
+    });
+  }
+  if (revealMode === "never") {
+    return checkWinner({
+      ...room,
+      phase: "DAY_DONE",
+      players,
+      exiledPlayerId: exiledId,
+      tieCandidates: [],
+      dayBanner: `По итогам голосования город изгоняет игрока ${exiledName} (${maxVotes} гол.). Роль остаётся скрытой.`,
+      updatedAt: Date.now(),
+    });
+  }
   return {
     ...room,
     phase: "EXILE_CHOICE",
@@ -526,6 +561,7 @@ async function mafiaCreateRoom() {
     roomName: `Мафия • ${name}`,
     phase: "LOBBY",
     hostIsModerator: false,
+    revealOnElimination: "choice",
     manualRoles: false,
     moderatorId: "",
     players: { [pid]: { id: pid, name, isHost: true, role: "", alive: true } },
@@ -809,13 +845,18 @@ export function renderMafiaHub(appEl) {
           : ""
       }
 
-      <button class="btn-outline" id="mhub-rules" style="margin-top:12px;">📖 Правила Мафии и роли</button>
+      <button class="btn-outline" id="mhub-cards" style="margin-top:12px;">🃏 Карты ролей Мафии (7)</button>
+      <button class="btn-outline" id="mhub-rules" style="margin-top:10px;">📖 Правила Мафии и роли</button>
     </div>
   `;
 
   document.getElementById("mhub-back").onclick = () => {
     mafiaState.showJoinBox = false;
     deps.setRoute("start");
+    renderHostApp();
+  };
+  document.getElementById("mhub-cards").onclick = () => {
+    deps.setRoute("mafia_cards");
     renderHostApp();
   };
   document.getElementById("mhub-rules").onclick = () => {
@@ -870,6 +911,72 @@ export function renderMafiaHub(appEl) {
   }
   const jb = document.getElementById("mhub-join");
   if (jb) jb.onclick = () => { if (requireName()) mafiaJoinRoom(); };
+}
+
+export function renderMafiaCards(appEl) {
+  const roleList = [
+    { ...MAFIA_ROLES.host_mod, team: "Управление игрой", minP: "От 4 игроков" },
+    { ...MAFIA_ROLES.mafia, team: "Команда Мафии", minP: "От 4 игроков" },
+    { ...MAFIA_ROLES.commissar, team: "Команда Мирных", minP: "От 4 игроков" },
+    { ...MAFIA_ROLES.civilian, team: "Команда Мирных", minP: "От 4 игроков" },
+    { ...MAFIA_ROLES.doctor, team: "Команда Мирных", minP: "От 5 игроков" },
+    { ...MAFIA_ROLES.butterfly, team: "Команда Мирных", minP: "От 6 игроков" },
+    { ...MAFIA_ROLES.maniac, team: "Нейтрал (сам за себя)", minP: "От 7 игроков" },
+  ];
+
+  appEl.innerHTML = `
+    <div class="screen">
+      <div class="topbar">
+        <button class="back-btn" id="mcards-back">←</button>
+        <div>
+          <div class="topbar-sub">Все роли • 7 карт</div>
+          <div class="topbar-title">Карты Мафии</div>
+        </div>
+      </div>
+
+      <div class="mafia-role-grid">
+        ${roleList
+          .map(
+            (ro) => `
+          <div class="mafia-role-card" data-mrole="${ro.id}" style="border-color:${ro.color}99;">
+            <span class="pill" style="color:${ro.color};border-color:${ro.color}66;font-size:10px;padding:3px 7px;">${esc(ro.minP)}</span>
+            <div class="mafia-role-card-emoji">${ro.emoji}</div>
+            <div style="font-size:17px;font-weight:800;color:${ro.color};">${esc(ro.title)}</div>
+            <div style="font-size:11.5px;color:var(--text-sec);margin-top:4px;line-height:1.35;">${esc(ro.team)}</div>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+
+  document.getElementById("mcards-back").onclick = () => {
+    deps.setRoute("mafia_hub");
+    renderHostApp();
+  };
+
+  appEl.querySelectorAll("[data-mrole]").forEach((card) => {
+    card.onclick = () => {
+      const ro = roleList.find((x) => x.id === card.dataset.mrole);
+      if (!ro) return;
+      const modal = document.createElement("div");
+      modal.className = "modal-backdrop";
+      modal.innerHTML = `
+        <div class="glass-card" style="width:min(90vw,380px);margin:0;text-align:center;padding:24px;border:3px solid ${ro.color};">
+          <span class="pill" style="color:${ro.color};border-color:${ro.color}88;">${esc(ro.team.toUpperCase())}</span>
+          <div style="font-size:74px;margin:14px 0 8px;">${ro.emoji}</div>
+          <div style="font-size:26px;font-weight:900;color:${ro.color};">${esc(ro.title)}</div>
+          <div style="font-size:12.5px;color:var(--gold);margin-top:4px;font-weight:700;">${esc(ro.minP)}</div>
+          <div style="font-size:14.5px;color:var(--text-sec);margin:14px 0 20px;line-height:1.5;">${esc(ro.desc)}</div>
+          <button class="btn-gold" id="mrole-close" style="height:46px;">Закрыть</button>
+        </div>
+      `;
+      modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+      deps.overlayRoot.appendChild(modal);
+      modal.querySelector("#mrole-close").onclick = () => modal.remove();
+    };
+  });
 }
 
 export function renderMafiaRules(appEl) {
@@ -983,29 +1090,63 @@ export function renderMafiaRoom(appEl) {
           .join("")}
       </div>
 
-      ${
-        isHost
-          ? `
-          <div class="glass-card gold">
-            <div class="row-between">
-              <div>
-                <div style="font-weight:700;font-size:15px;">🎩 Ведущий — хост комнаты</div>
-                <div style="font-size:12.5px;color:var(--text-sec);margin-top:2px;">
-                  ${r.hostIsModerator ? "ON: ведущим станете именно вы" : "OFF: ведущий выбирается случайно"}
+      ${(() => {
+        const revMode = r.revealOnElimination || "choice";
+        const revLabels = [
+          ["auto", "Автоматически"],
+          ["choice", "По желанию"],
+          ["never", "Нет"],
+        ];
+        const roClass = isHost ? "" : "readonly-host-box";
+        const ctrlClass = isHost ? "" : "readonly-host-controls";
+        return `
+          <div class="glass-card gold ${roClass}">
+            ${!isHost ? `<div class="row-between" style="margin-bottom:10px;"><span style="font-size:12px;color:var(--text-sec);font-weight:700;">⚙️ Настройки комнаты</span><span class="pill" style="font-size:10px;padding:3px 8px;color:var(--text-sec);border-color:rgba(255,255,255,0.2);">🔒 Только хост</span></div>` : ""}
+            <div class="${ctrlClass}">
+              <div class="row-between">
+                <div>
+                  <div style="font-weight:700;font-size:15px;">🎩 Ведущий — хост комнаты</div>
+                  <div style="font-size:12.5px;color:var(--text-sec);margin-top:2px;">
+                    ${r.hostIsModerator ? "ON: ведущим станет хост комнаты" : "OFF: ведущий выбирается случайно"}
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="hs-pool-state ${r.hostIsModerator ? "on" : ""}">${r.hostIsModerator ? "ON" : "OFF"}</span>
+                  <button class="toggle-switch ${r.hostIsModerator ? "on" : ""}" id="m-toggle-hostmod" ${isHost ? "" : "disabled"}><span class="toggle-knob"></span></button>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="hs-pool-state ${r.hostIsModerator ? "on" : ""}">${r.hostIsModerator ? "ON" : "OFF"}</span>
-                <button class="toggle-switch ${r.hostIsModerator ? "on" : ""}" id="m-toggle-hostmod"><span class="toggle-knob"></span></button>
+
+              <div style="height:1px;background:rgba(255,255,255,0.08);margin:14px 0;"></div>
+
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px;">🃏 Показать роль после вылета</div>
+              <div style="font-size:12.5px;color:var(--text-sec);margin-bottom:10px;">
+                ${
+                  revMode === "auto"
+                    ? "Роль выбывшего игрока сразу открывается всем"
+                    : revMode === "never"
+                      ? "Роли выбывших скрыты до конца партии"
+                      : "Выбывший сам решает, открыть ли свою карту"
+                }
+              </div>
+              <div class="segmented">
+                ${revLabels
+                  .map(
+                    ([id, label]) =>
+                      `<button class="seg-btn ${revMode === id ? "active" : ""}" data-mreveal="${id}" ${isHost ? "" : "disabled"} style="font-size:12px;padding:0 4px;">${label}</button>`
+                  )
+                  .join("")}
               </div>
             </div>
           </div>
-          <button class="btn-gold" id="m-start-lobby" ${players.length < 4 ? "disabled" : ""}>
-            ${players.length < 4 ? `Ожидание игроков (${players.length}/4)` : "▶ Начать игру"}
-          </button>
-        `
-          : `<div class="glass-card" style="text-align:center;color:var(--text-sec);">Ожидаем, пока организатор начнёт партию...</div>`
-      }
+          ${
+            isHost
+              ? `<button class="btn-gold" id="m-start-lobby" ${players.length < 4 ? "disabled" : ""}>
+                  ${players.length < 4 ? `Ожидание игроков (${players.length}/4)` : "▶ Начать игру"}
+                </button>`
+              : `<div class="glass-card" style="text-align:center;color:var(--text-sec);">Ожидаем, пока организатор начнёт партию...</div>`
+          }
+        `;
+      })()}
     `;
   } else if (r.phase === "ROLE_SETUP") {
     const modName = r.players?.[r.moderatorId]?.name || "Ведущий";
@@ -1328,7 +1469,14 @@ export function renderMafiaRoom(appEl) {
     bodyHtml = `
       ${
         isGhost
-          ? `<div class="glass-card" style="border-color:#b388ff;text-align:center;color:#b388ff;font-weight:600;">👻 Вы — Призрак. Вы выбыли из игры и не участвуете в обсуждении и голосовании.</div>`
+          ? `<div class="glass-card" style="border-color:#b388ff;text-align:center;color:#b388ff;font-weight:600;">
+              <div>👻 Вы — Призрак. Вы выбыли из игры и не участвуете в обсуждении и голосовании.</div>
+              ${
+                (r.revealOnElimination || "choice") === "choice" && !r.revealedRoles?.[me.id]
+                  ? `<button class="btn-outline" id="m-ghost-reveal" style="margin-top:10px;height:42px;font-size:13.5px;border-color:var(--gold-border);color:var(--gold);">🃏 Показать мою карту всем</button>`
+                  : ""
+              }
+            </div>`
           : ""
       }
       <div class="glass-card gold" style="text-align:center;">
@@ -1551,6 +1699,17 @@ export function renderMafiaRoom(appEl) {
           : ""
       }
       ${bodyHtml}
+      ${
+        r.phase !== "LOBBY" && r.phase !== "FINISHED"
+          ? `<div class="ingame-settings-corner">⚙ Ведущий: ${r.hostIsModerator ? "Хост" : "Случ."} • Вылет: ${
+              (r.revealOnElimination || "choice") === "auto"
+                ? "Авто"
+                : (r.revealOnElimination || "choice") === "never"
+                  ? "Нет"
+                  : "По жел."
+            }</div>`
+          : ""
+      }
     </div>
   `;
 
@@ -1583,8 +1742,24 @@ export function renderMafiaRoom(appEl) {
     };
   });
   const togHost = document.getElementById("m-toggle-hostmod");
-  if (togHost) {
+  if (togHost && isHost) {
     togHost.onclick = () => putMafiaRoom({ ...r, hostIsModerator: !r.hostIsModerator, updatedAt: Date.now() });
+  }
+  if (isHost) {
+    appEl.querySelectorAll("[data-mreveal]").forEach((btn) => {
+      btn.onclick = () => {
+        const mode = btn.dataset.mreveal;
+        if (!mode || mode === (r.revealOnElimination || "choice")) return;
+        putMafiaRoom({ ...r, revealOnElimination: mode, updatedAt: Date.now() });
+      };
+    });
+  }
+  const ghostRevealBtn = document.getElementById("m-ghost-reveal");
+  if (ghostRevealBtn && me && !me.alive) {
+    ghostRevealBtn.onclick = () => {
+      const rev = { ...(r.revealedRoles || {}), [me.id]: me.role };
+      putMafiaRoom({ ...r, revealedRoles: rev, updatedAt: Date.now() });
+    };
   }
   const startLobby = document.getElementById("m-start-lobby");
   if (startLobby) {

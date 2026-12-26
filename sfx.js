@@ -111,6 +111,63 @@ export function playCardFlip() {
   } catch {}
 }
 
+export function playCardToDeck() {
+  if (!sfxEnabled) return;
+  const ac = getCtx();
+  if (!ac) return;
+  try {
+    const now = ac.currentTime;
+    // 1) Soft paper slide onto card stack
+    const len = Math.floor(ac.sampleRate * 0.14);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.pow(Math.sin((Math.PI * i) / len), 1.2);
+      data[i] = (Math.random() * 2 - 1) * env * 0.45;
+    }
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1100, now);
+    bp.frequency.exponentialRampToValueAtTime(520, now + 0.13);
+    bp.Q.value = 1.4;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.38, now);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(ac.destination);
+    src.start(now);
+
+    // 2) Muted deck stack thud at 88ms
+    const thud = ac.createOscillator();
+    const tg = ac.createGain();
+    thud.type = "sine";
+    thud.frequency.setValueAtTime(165, now + 0.088);
+    thud.frequency.exponentialRampToValueAtTime(85, now + 0.18);
+    tg.gain.setValueAtTime(0.0001, now + 0.088);
+    tg.gain.linearRampToValueAtTime(0.28, now + 0.095);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+    thud.connect(tg);
+    tg.connect(ac.destination);
+    thud.start(now + 0.088);
+    thud.stop(now + 0.20);
+
+    // 3) Subtle crisp card-edge alignment tap at 112ms
+    const edge = ac.createOscillator();
+    const eg = ac.createGain();
+    edge.type = "triangle";
+    edge.frequency.setValueAtTime(880, now + 0.112);
+    eg.gain.setValueAtTime(0.0001, now + 0.112);
+    eg.gain.linearRampToValueAtTime(0.07, now + 0.116);
+    eg.gain.exponentialRampToValueAtTime(0.0001, now + 0.155);
+    edge.connect(eg);
+    eg.connect(ac.destination);
+    edge.start(now + 0.112);
+    edge.stop(now + 0.16);
+  } catch {}
+}
+
 export function playGameStart() {
   if (!sfxEnabled) return;
   const ac = getCtx();
